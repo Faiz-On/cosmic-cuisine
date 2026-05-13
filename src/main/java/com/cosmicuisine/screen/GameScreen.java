@@ -8,6 +8,7 @@ import com.badlogic.gdx.graphics.g2d.Sprite;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.MathUtils;
 import com.cosmicuisine.CosmicCuisineGame;
@@ -41,6 +42,11 @@ public class GameScreen implements Screen {
     private Sprite backgroundSprite;
     private Texture glassesTexture;
     private Sprite glassesSprite;
+    // Stacks
+    private Texture cheeseStackTexture;
+    private Sprite cheeseStackSprite;
+    private Texture bunStackTexture;
+    private Sprite bunStackSprite;
     // Edible items
     private Edible upperBun;
     private Edible lowerBun;
@@ -81,6 +87,18 @@ public class GameScreen implements Screen {
             glassesSprite = new Sprite(glassesTexture);
             glassesSprite.setSize(CosmicCuisineGame.SCREEN_WIDTH * 0.12f, CosmicCuisineGame.SCREEN_HEIGHT * 0.11f);
             glassesSprite.setPosition(CosmicCuisineGame.SCREEN_WIDTH - 550f , 235f);
+            
+            // load stacks
+            cheeseStackTexture = new Texture(Gdx.files.internal("assets/images/cheeseStack.png"));
+            cheeseStackSprite = new Sprite(cheeseStackTexture);
+            cheeseStackSprite.setSize(CosmicCuisineGame.SCREEN_WIDTH * 0.08f, CosmicCuisineGame.SCREEN_HEIGHT * 0.12f);
+            cheeseStackSprite.setPosition(CosmicCuisineGame.SCREEN_WIDTH * 0.15f, CosmicCuisineGame.SCREEN_HEIGHT * 0.65f);
+            
+            bunStackTexture = new Texture(Gdx.files.internal("assets/images/bunStack.png"));
+            bunStackSprite = new Sprite(bunStackTexture);
+            bunStackSprite.setSize(CosmicCuisineGame.SCREEN_WIDTH * 0.10f, CosmicCuisineGame.SCREEN_HEIGHT * 0.13f);
+            bunStackSprite.setPosition(CosmicCuisineGame.SCREEN_WIDTH * 0.27f, CosmicCuisineGame.SCREEN_HEIGHT * 0.65f);
+            
             // create edible items
             upperBun = new UpperBun();
             lowerBun = new LowerBun();
@@ -96,6 +114,10 @@ public class GameScreen implements Screen {
             backgroundSprite = null;
             glassesTexture = null;
             glassesSprite = null;
+            cheeseStackTexture = null;
+            cheeseStackSprite = null;
+            bunStackTexture = null;
+            bunStackSprite = null;
         }
         layoutUi();
 
@@ -122,10 +144,10 @@ public class GameScreen implements Screen {
         clockY = menuButtonY;
 
         // recycle bin at lower-right
-        binW = screenWidth * 0.08f;
-        binH = screenHeight * 0.12f;
-        binX = screenWidth - binW - 40f;
-        binY = 40f;
+        binW = screenWidth * 0.08f - 30f;
+        binH = 150f;
+        binX = screenWidth - 3*binW + 20f;
+        binY = 0f;
 
     
     }
@@ -211,6 +233,49 @@ public class GameScreen implements Screen {
                     }
                 }
             }
+            
+            // Check cheese stack click (left click) to spawn a cheese
+            if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT) && heldEdible == null) {
+                if (cheeseStackSprite != null) {
+                    float cx = cheeseStackSprite.getX();
+                    float cy = cheeseStackSprite.getY();
+                    float cw = cheeseStackSprite.getWidth();
+                    float ch = cheeseStackSprite.getHeight();
+                    if (mouseX >= cx && mouseX <= cx + cw && mouseY >= cy && mouseY <= cy + ch) {
+                        heldEdible = new Cheese();
+                        if (heldEdible.getSprite() != null) {
+                            heldEdible.setInHand(true);
+                            heldEdible.setPosition(mouseX - heldEdible.getSprite().getWidth() / 2f, mouseY - heldEdible.getSprite().getHeight() / 2f);
+                        }
+                    }
+                }
+            }
+            
+            // Check bun stack clicks
+            if (heldEdible == null && bunStackSprite != null) {
+                float bx = bunStackSprite.getX();
+                float by = bunStackSprite.getY();
+                float bw = bunStackSprite.getWidth();
+                float bh = bunStackSprite.getHeight();
+                if (mouseX >= bx && mouseX <= bx + bw && mouseY >= by && mouseY <= by + bh) {
+                    // Left click: spawn lowerBun
+                    if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
+                        heldEdible = new LowerBun();
+                        if (heldEdible.getSprite() != null) {
+                            heldEdible.setInHand(true);
+                            heldEdible.setPosition(mouseX - heldEdible.getSprite().getWidth() / 2f, mouseY - heldEdible.getSprite().getHeight() / 2f);
+                        }
+                    }
+                    // Right click: spawn upperBun
+                    if (Gdx.input.isButtonJustPressed(Input.Buttons.RIGHT)) {
+                        heldEdible = new UpperBun();
+                        if (heldEdible.getSprite() != null) {
+                            heldEdible.setInHand(true);
+                            heldEdible.setPosition(mouseX - heldEdible.getSprite().getWidth() / 2f, mouseY - heldEdible.getSprite().getHeight() / 2f);
+                        }
+                    }
+                }
+            }
         }
 
         // Update held edible position to follow cursor
@@ -250,6 +315,13 @@ public class GameScreen implements Screen {
         if (glassesSprite != null) {
             glassesSprite.draw(batch);
         }
+        // draw stacks
+        if (cheeseStackSprite != null) {
+            cheeseStackSprite.draw(batch);
+        }
+        if (bunStackSprite != null) {
+            bunStackSprite.draw(batch);
+        }
         // draw edibles placed on bench
         if (upperBun != null && upperBun.getSprite() != null && !upperBun.isInHand()) upperBun.getSprite().draw(batch);
         if (lowerBun != null && lowerBun.getSprite() != null && !lowerBun.isInHand()) lowerBun.getSprite().draw(batch);
@@ -275,6 +347,15 @@ public class GameScreen implements Screen {
         // draw recycle bin debug rect
         shapeRenderer.setColor(Color.FIREBRICK);
         shapeRenderer.rect(binX, binY, binW, binH);
+        // draw stacks debug rects
+        if (cheeseStackSprite != null) {
+            shapeRenderer.setColor(Color.ORANGE);
+            shapeRenderer.rect(cheeseStackSprite.getX(), cheeseStackSprite.getY(), cheeseStackSprite.getWidth(), cheeseStackSprite.getHeight());
+        }
+        if (bunStackSprite != null) {
+            shapeRenderer.setColor(Color.LIME);
+            shapeRenderer.rect(bunStackSprite.getX(), bunStackSprite.getY(), bunStackSprite.getWidth(), bunStackSprite.getHeight());
+        }
         shapeRenderer.end();
 
         // render menu button at bottom center
@@ -316,10 +397,12 @@ public class GameScreen implements Screen {
             float panelX = (CosmicCuisineGame.SCREEN_WIDTH - panelW) / 2f;
             float panelY = (CosmicCuisineGame.SCREEN_HEIGHT - panelH) / 2f;
 
+            Gdx.gl.glEnable(GL20.GL_BLEND);
+            Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
             shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-            shapeRenderer.setColor(0.25f, 0.12f, 0.05f, 0.35f);
+            shapeRenderer.setColor(0.25f, 0.12f, 0.05f, 0.50f);
             shapeRenderer.rect(0, 0, CosmicCuisineGame.SCREEN_WIDTH, CosmicCuisineGame.SCREEN_HEIGHT);
-            shapeRenderer.setColor(0.18f, 0.12f, 0.08f, 1f);
+            shapeRenderer.setColor(0.18f, 0.12f, 0.08f, 0.25f);
             shapeRenderer.rect(panelX, panelY, panelW, panelH);
             shapeRenderer.end();
 
@@ -427,6 +510,12 @@ public class GameScreen implements Screen {
         }
         if (glassesTexture != null) {
             glassesTexture.dispose();
+        }
+        if (cheeseStackTexture != null) {
+            cheeseStackTexture.dispose();
+        }
+        if (bunStackTexture != null) {
+            bunStackTexture.dispose();
         }
         if (upperBun != null) upperBun.dispose();
         if (lowerBun != null) lowerBun.dispose();
