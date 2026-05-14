@@ -40,6 +40,7 @@ public class CreditsScreen implements Screen {
             backgroundTexture = null;
             backgroundSprite = null;
         }
+        game.playMenuMusic();
     }
     
     @Override
@@ -116,7 +117,9 @@ public class CreditsScreen implements Screen {
             String line = creditLines[i];
             BitmapFont font = useTitleFont[i] ? titleFont : textFont;
 
-            if (i == 0 || i == 2 || i == 6 || i == 8 || i == 11) {
+            if (i == 6) {
+                font.setColor(Color.GREEN);
+            } else if (i == 0 || i == 2 || i == 5 || i == 7 || i == 10) {
                 font.setColor(Color.CYAN);
             } else {
                 font.setColor(Color.WHITE);

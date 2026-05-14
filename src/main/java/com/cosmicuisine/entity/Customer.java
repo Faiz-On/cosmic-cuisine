@@ -1,77 +1,130 @@
 package com.cosmicuisine.entity;
 
-import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.graphics.g2d.BitmapFont;
-import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
-import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.graphics.g2d.Sprite;
+import com.cosmicuisine.item.Edible;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class Customer {
+    private static final String[] CUSTOMER_NAMES = {"plorp", "glorp", "ylorp"};
+
     private float x;
     private float y;
-    private int alienType; // 0=Zephoid, 1=Crystallian, 2=Nebulian
-    private float waitTime = 0;
-    private float maxWaitTime = 20; // seconds before getting upset
+    private final int customerType;
+    private final Sprite sprite;
+    private final List<Integer> orderIds;
+    private final List<Class<? extends Edible>> requiredIngredients;
+    private final float maxWaitTime;
+    private float waitTime = 0f;
     private boolean fulfilled = false;
-    private int orderType;
-    private float sizeScale;
-    
-    private static final String[] ALIEN_NAMES = {"Zephoid", "Crystallian", "Nebulian"};
-    private static final Color[] ALIEN_COLORS = {Color.CYAN, Color.MAGENTA, Color.YELLOW};
-    private static final String[] ALIEN_FOODS = {"Stellar Steak", "Quantum Quiche", "Nebula Nuggets"};
-    
-    public Customer(float x, float y, int alienType) {
+
+    public Customer(float x, float y, int customerType, Sprite sprite, List<Integer> orderIds, List<Class<? extends Edible>> requiredIngredients, float maxWaitTime) {
         this.x = x;
         this.y = y;
-        this.alienType = alienType;
-        this.orderType = MathUtils.random(0, 2);
-        this.sizeScale = 0.8f + MathUtils.random() * 0.4f;
+        this.customerType = customerType;
+        this.sprite = sprite;
+        this.orderIds = new ArrayList<>(orderIds);
+        this.requiredIngredients = new ArrayList<>(requiredIngredients);
+        this.maxWaitTime = maxWaitTime;
+        if (this.sprite != null) {
+            this.sprite.setPosition(x, y);
+        }
     }
-    
+
     public void update(float deltaTime) {
         if (!fulfilled) {
             waitTime += deltaTime;
         }
     }
-    
-    public void render(SpriteBatch batch, BitmapFont font) {
-        // Draw name above customer
-        font.setColor(Color.WHITE);
-        font.draw(batch, ALIEN_NAMES[alienType], x - 25, y + 35);
-        
-        // Draw wait time with color indicator
-        Color waitColor = waitTime < maxWaitTime * 0.5f ? Color.GREEN : 
-                         waitTime < maxWaitTime ? Color.ORANGE : Color.RED;
-        font.setColor(waitColor);
-        font.draw(batch, String.format("%.0fs", Math.max(0, maxWaitTime - waitTime)), x - 20, y + 18);
-    }
-    
-    public void renderCircle(ShapeRenderer shapeRenderer) {
-        shapeRenderer.setColor(ALIEN_COLORS[alienType]);
-        shapeRenderer.circle(x, y, 20 * sizeScale);
-    }
-    
+
     public boolean contains(float px, float py) {
-        float dist = (float)Math.sqrt((px - x) * (px - x) + (py - y) * (py - y));
-        return dist <= 20 * sizeScale;
+        if (sprite == null) {
+            return false;
+        }
+        return px >= sprite.getX() && px <= sprite.getX() + sprite.getWidth() && py >= sprite.getY() && py <= sprite.getY() + sprite.getHeight();
     }
-    
+
     public void setOrderFulfilled() {
-        this.fulfilled = true;
+        fulfilled = true;
     }
-    
+
     public boolean hasOrder() {
         return !fulfilled;
     }
-    
+
     public boolean isTimedOut() {
-        return waitTime > maxWaitTime;
+        return waitTime >= maxWaitTime;
     }
-    
-    public float getX() { return x; }
-    public float getY() { return y; }
-    public int getAlienType() { return alienType; }
-    public float getWaitTime() { return waitTime; }
-    public int getOrderType() { return orderType; }
-    public String getOrderName() { return ALIEN_FOODS[orderType]; }
+
+    public float getRemainingWaitTime() {
+        return Math.max(0f, maxWaitTime - waitTime);
+    }
+
+    public float getX() {
+        return x;
+    }
+
+    public float getY() {
+        return y;
+    }
+
+    public void setPosition(float x, float y) {
+        this.x = x;
+        this.y = y;
+        if (sprite != null) {
+            sprite.setPosition(x, y);
+        }
+    }
+
+    public int getCustomerType() {
+        return customerType;
+    }
+
+    public String getCustomerName() {
+        return CUSTOMER_NAMES[Math.max(0, Math.min(customerType, CUSTOMER_NAMES.length - 1))];
+    }
+
+    public Sprite getSprite() {
+        return sprite;
+    }
+
+    public float getWaitTime() {
+        return waitTime;
+    }
+
+    public float getMaxWaitTime() {
+        return maxWaitTime;
+    }
+
+    public List<Integer> getOrderIds() {
+        return new ArrayList<>(orderIds);
+    }
+
+    public List<Class<? extends Edible>> getRequiredIngredients() {
+        return new ArrayList<>(requiredIngredients);
+    }
+
+    public int getOrderType() {
+        return orderIds.isEmpty() ? -1 : orderIds.get(0);
+    }
+
+    public String getOrderName() {
+        if (orderIds.isEmpty()) {
+            return "";
+        }
+        return "Menu " + orderIds.get(0);
+    }
+
+    public boolean removeServedOrder(int menuId) {
+        if (orderIds.remove((Integer) menuId)) {
+            return !orderIds.isEmpty();
+        }
+        return false;
+    }
+
+    public void rebuildRequiredIngredients(List<Class<? extends Edible>> newIngredients) {
+        requiredIngredients.clear();
+        requiredIngredients.addAll(newIngredients);
+    }
 }

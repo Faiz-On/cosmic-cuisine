@@ -3,23 +3,32 @@ package com.cosmicuisine.screen;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Texture;
-import com.badlogic.gdx.graphics.g2d.Sprite;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
+import com.badlogic.gdx.graphics.g2d.Sprite;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.MathUtils;
 import com.cosmicuisine.CosmicCuisineGame;
-import com.cosmicuisine.item.Edible;
-import com.cosmicuisine.item.UpperBun;
-import com.cosmicuisine.item.LowerBun;
-import com.cosmicuisine.item.Steak;
+import com.cosmicuisine.manager.CustomerManager;
+import com.cosmicuisine.manager.OrderManager;
+import com.cosmicuisine.item.CookedSteak;
+import com.cosmicuisine.item.OvercookedSteak;
 import com.cosmicuisine.item.Cheese;
+import com.cosmicuisine.item.Edible;
+import com.cosmicuisine.item.IngredientStack;
 import com.cosmicuisine.item.EmptyGlass;
 import com.cosmicuisine.item.FilledGlass;
+import com.cosmicuisine.item.LowerBun;
+import com.cosmicuisine.item.UpperBun;
 import com.cosmicuisine.ui.RoundButton;
+import com.badlogic.gdx.audio.Music;
+import com.badlogic.gdx.audio.Sound;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class GameScreen implements Screen {
     private CosmicCuisineGame game;
@@ -27,10 +36,15 @@ public class GameScreen implements Screen {
     private BitmapFont smallFont;
     private RoundButton menuButton;
     private boolean paused = false;
-    private float levelDuration = 180f;
+    private float levelDuration = 30f;
     private float elapsedTime = 0f;
     private boolean timeUp = false;
-    private float timeUpTimer = 0f;
+    private int levelNumber;
+    private final int maxCustomersPerLevel;
+    private final int maxCustomer;
+    private int totalCustomersSpawned = 0;
+    private int customersSatisfied = 0;
+    private int previousCustomerCount = 0;
     private final GlyphLayout layout = new GlyphLayout();
     private float menuButtonX;
     private float menuButtonY;
@@ -47,12 +61,33 @@ public class GameScreen implements Screen {
     private Sprite cheeseStackSprite;
     private Texture bunStackTexture;
     private Sprite bunStackSprite;
+    private Texture steakStackTexture;
+    private Sprite steakStackSprite;
     // Edible items
     private Edible upperBun;
     private Edible lowerBun;
     private Edible steak;
     private Edible cheese;
-    private Edible heldEdible = null;
+    private IngredientStack heldEntity = null;
+    private final List<CounterSlot> counterSlots = new ArrayList<>();
+    private float counterWidth;
+    private float counterHeight;
+    private float counterGap;
+    private float counterStartX;
+    private float counterStartY;
+    private float stoveX;
+    private float stoveY;
+    private float stoveWidth;
+    private float stoveHeight;
+    private final CustomerManager customerManager;
+    private final OrderManager orderManager;
+    private Music bgmA2;
+    private Sound satisfiedSound;
+    private final List<Edible> stoveItems = new ArrayList<>();
+    private final java.util.Map<Edible, Float> stoveCookTimers = new java.util.HashMap<>();
+    private static final float STOVE_COOK_TIME = 4f;
+    private static final float OVERCOOKED_TIME = 8f;
+    private static final int MAX_STOVE_ITEMS = 4;
     // Juicer position and bounds for click detection
     private float juicerX = CosmicCuisineGame.SCREEN_WIDTH * 0.750f;
     private float juicerY = CosmicCuisineGame.SCREEN_HEIGHT * 0.5f - 100f;
@@ -69,9 +104,32 @@ public class GameScreen implements Screen {
     private float binY;
     private float binW;
     private float binH;
+    private boolean DebugLines = false;
     
     public GameScreen(CosmicCuisineGame game, int levelNumber) {
         this.game = game;
+        this.levelNumber = levelNumber;
+        this.maxCustomersPerLevel = calculateMaxCustomersPerLevel(levelNumber);
+        this.maxCustomer = calculateMaxCustomer(levelNumber);
+        this.orderManager = new OrderManager();
+        this.customerManager = new CustomerManager(maxCustomer);
+        game.stopMenuMusic();
+        // load audio for game screen
+        try {
+            bgmA2 = Gdx.audio.newMusic(Gdx.files.internal("assets/music/A2.mp3"));
+            bgmA2.setLooping(true);
+            if (bgmA2 != null) {
+                bgmA2.setVolume(game.getMasterVolume() * game.getMusicVolume());
+                bgmA2.play();
+            }
+        } catch (Exception ignored) {
+            bgmA2 = null;
+        }
+        try {
+            satisfiedSound = Gdx.audio.newSound(Gdx.files.internal("assets/music/satisfied.mp3"));
+        } catch (Exception ignored) {
+            satisfiedSound = null;
+        }
         font = new BitmapFont(Gdx.files.internal("assets/font2.fnt"));
         font.getData().setScale(1.2f);
         smallFont = new BitmapFont(Gdx.files.internal("assets/font2.fnt"));
@@ -85,30 +143,29 @@ public class GameScreen implements Screen {
             backgroundSprite.setSize(CosmicCuisineGame.SCREEN_WIDTH, CosmicCuisineGame.SCREEN_HEIGHT);
             glassesTexture = new Texture(Gdx.files.internal("assets/images/glasses.png"));
             glassesSprite = new Sprite(glassesTexture);
-            glassesSprite.setSize(CosmicCuisineGame.SCREEN_WIDTH * 0.12f, CosmicCuisineGame.SCREEN_HEIGHT * 0.11f);
-            glassesSprite.setPosition(CosmicCuisineGame.SCREEN_WIDTH - 550f , 235f);
+            glassesSprite.setSize(CosmicCuisineGame.SCREEN_WIDTH * 0.12f, CosmicCuisineGame.SCREEN_HEIGHT * 0.21f);
+            glassesSprite.setPosition(CosmicCuisineGame.SCREEN_WIDTH - 550f , 220f);
+            
+            // glasses are never stackable
+            
             
             // load stacks
             cheeseStackTexture = new Texture(Gdx.files.internal("assets/images/cheeseStack.png"));
             cheeseStackSprite = new Sprite(cheeseStackTexture);
-            cheeseStackSprite.setSize(CosmicCuisineGame.SCREEN_WIDTH * 0.08f, CosmicCuisineGame.SCREEN_HEIGHT * 0.12f);
-            cheeseStackSprite.setPosition(CosmicCuisineGame.SCREEN_WIDTH * 0.15f, CosmicCuisineGame.SCREEN_HEIGHT * 0.65f);
+            cheeseStackSprite.setSize(CosmicCuisineGame.SCREEN_WIDTH * 0.06f, CosmicCuisineGame.SCREEN_HEIGHT * 0.1f);
+            cheeseStackSprite.setPosition(0, 200f);
             
             bunStackTexture = new Texture(Gdx.files.internal("assets/images/bunStack.png"));
             bunStackSprite = new Sprite(bunStackTexture);
-            bunStackSprite.setSize(CosmicCuisineGame.SCREEN_WIDTH * 0.10f, CosmicCuisineGame.SCREEN_HEIGHT * 0.13f);
-            bunStackSprite.setPosition(CosmicCuisineGame.SCREEN_WIDTH * 0.27f, CosmicCuisineGame.SCREEN_HEIGHT * 0.65f);
+            bunStackSprite.setSize(CosmicCuisineGame.SCREEN_WIDTH * 0.08f, CosmicCuisineGame.SCREEN_HEIGHT * 0.11f);
+            bunStackSprite.setPosition(110f, 300f);
+
+            steakStackTexture = new Texture(Gdx.files.internal("assets/images/steakStack.png"));
+            steakStackSprite = new Sprite(steakStackTexture);
+            steakStackSprite.setSize(CosmicCuisineGame.SCREEN_WIDTH * 0.08f, CosmicCuisineGame.SCREEN_HEIGHT * 0.11f);
+            steakStackSprite.setPosition(CosmicCuisineGame.SCREEN_WIDTH - 210f, 320f);
             
-            // create edible items
-            upperBun = new UpperBun();
-            lowerBun = new LowerBun();
-            steak = new Steak();
-            cheese = new Cheese();
-            // place them on the left side of the bench
-            if (upperBun.getSprite() != null) upperBun.setPosition(120f, 220f);
-            if (lowerBun.getSprite() != null) lowerBun.setPosition(200f, 220f);
-            if (steak.getSprite() != null) steak.setPosition(280f, 220f);
-            if (cheese.getSprite() != null) cheese.setPosition(360f, 220f);
+          
         } catch (Exception e) {
             backgroundTexture = null;
             backgroundSprite = null;
@@ -118,6 +175,8 @@ public class GameScreen implements Screen {
             cheeseStackSprite = null;
             bunStackTexture = null;
             bunStackSprite = null;
+            steakStackTexture = null;
+            steakStackSprite = null;
         }
         layoutUi();
 
@@ -149,7 +208,240 @@ public class GameScreen implements Screen {
         binX = screenWidth - 3*binW + 20f;
         binY = 0f;
 
+        counterWidth = screenWidth * 0.12f;
+        counterHeight = screenHeight * 0.14f;
+        counterGap = screenWidth * 0.015f;
+        
+        float blockWidth = counterWidth * 2f + counterGap;
+        float blockHeight = counterHeight * 2f + counterGap;
+        counterStartX = (screenWidth - blockWidth) / 2f + 50f;
+        counterStartY = (screenHeight - blockHeight) / 2f - 80f;
+
+        stoveWidth = counterWidth * 0.8f;
+        stoveHeight = counterHeight * 1.65f;
+        stoveX = screenWidth * 0.22f;
+        stoveY = screenHeight * 0.26f;
+
+        ensureCounterSlots();
+    }
+
+    private void ensureCounterSlots() {
+        float upperCounterfix = 25f;
+        if (counterSlots.isEmpty()) {
+            counterSlots.add(new CounterSlot(0f, 0f, counterWidth, counterHeight));
+            counterSlots.add(new CounterSlot(0f, 0f, counterWidth, counterHeight));
+            counterSlots.add(new CounterSlot(0f, 0f, counterWidth, counterHeight));
+            counterSlots.add(new CounterSlot(0f, 0f, counterWidth, counterHeight));
+        }
+
+        counterSlots.get(0).setBounds(counterStartX + upperCounterfix, counterStartY + counterHeight + counterGap, counterWidth, counterHeight);
+        counterSlots.get(1).setBounds(counterStartX + counterWidth + counterGap + upperCounterfix, counterStartY + counterHeight + counterGap, counterWidth, counterHeight);
+        counterSlots.get(2).setBounds(counterStartX, counterStartY, counterWidth, counterHeight);
+        counterSlots.get(3).setBounds(counterStartX + counterWidth + counterGap, counterStartY, counterWidth, counterHeight);
+    }
+
+    private void layoutCounterEntity(CounterSlot slot) {
+        if (slot.getEntity() != null) {
+            float entityW = slot.getEntity().getRenderWidth();
+            float entityH = slot.getEntity().getRenderHeight();
+            float centerX = slot.x + (slot.width - entityW) / 2f;
+            float centerY = slot.y + (slot.height - entityH) / 2f;
+            slot.getEntity().setPosition(centerX, centerY);
+        }
+    }
+
+    private CounterSlot getCounterSlotAt(float x, float y) {
+        for (CounterSlot slot : counterSlots) {
+            if (slot.contains(x, y)) {
+                return slot;
+            }
+        }
+        return null;
+    }
+
+    private CounterSlot getCounterSlotByEntityHit(float x, float y) {
+        for (CounterSlot slot : counterSlots) {
+            if (slot.getEntity() == null) {
+                continue;
+            }
+            for (Edible edible : slot.getEntity().getIngredients()) {
+                if (edible == null || edible.getSprite() == null) {
+                    continue;
+                }
+                Sprite sprite = edible.getSprite();
+                if (x >= sprite.getX() && x <= sprite.getX() + sprite.getWidth() && y >= sprite.getY() && y <= sprite.getY() + sprite.getHeight()) {
+                    return slot;
+                }
+            }
+        }
+        return null;
+    }
+
+    private IngredientStack wrap(Edible edible) {
+        if (edible == null) {
+            return null;
+        }
+        IngredientStack stack = new IngredientStack();
+        stack.add(edible);
+        return stack;
+    }
+
+    private void setHeldEntityPosition(float mouseX, float mouseY) {
+        if (heldEntity == null || heldEntity.isEmpty()) {
+            return;
+        }
+        Edible top = heldEntity.peekTop();
+        if (top != null && top.getSprite() != null) {
+            heldEntity.setPosition(mouseX - top.getSprite().getWidth() / 2f, mouseY - top.getSprite().getHeight() / 2f);
+        }
+    }
+
+    private boolean placeHeldEntityOnSlot(CounterSlot slot) {
+        if (slot == null || heldEntity == null || heldEntity.isEmpty()) {
+            return false;
+        }
+        if (slot.isEmpty()) {
+            slot.setEntity(heldEntity);
+            layoutCounterEntity(slot);
+            heldEntity = null;
+            return true;
+        }
+        IngredientStack entity = slot.getEntity();
+        if (entity != null && entity.canStack() && heldEntity.canStack()) {
+            entity.addAll(heldEntity);
+            layoutCounterEntity(slot);
+            heldEntity = null;
+            return true;
+        }
+        return false;
+    }
+
+    private boolean pickupFromSlot(CounterSlot slot, boolean splitTop) {
+        if (slot == null || slot.isEmpty()) {
+            return false;
+        }
+
+        IngredientStack entity = slot.getEntity();
+        if (!splitTop || entity.size() <= 1) {
+            heldEntity = slot.takeEntity();
+            return true;
+        }
+
+        Edible top = entity.removeTop();
+        heldEntity = new IngredientStack();
+        heldEntity.add(top);
+        layoutCounterEntity(slot);
+        return true;
+    }
+
+    private void startStoveCooking() {
+        if (heldEntity == null || heldEntity.isEmpty()) {
+            return;
+        }
+        
+        // Only steaks and cooked steaks are allowed
+        for (Edible edible : heldEntity.getIngredients()) {
+            if (!(edible instanceof com.cosmicuisine.item.Steak) && !(edible instanceof CookedSteak)) {
+                return;
+            }
+        }
+        
+        // Check if adding would exceed max steaks
+        if (stoveItems.size() + heldEntity.size() > MAX_STOVE_ITEMS) {
+            return;
+        }
+        
+        // Add each steak to the stove with independent timer
+        for (Edible edible : heldEntity.getIngredients()) {
+            stoveItems.add(edible);
+            stoveCookTimers.put(edible, 0f);
+        }
+        heldEntity.getIngredients().clear();
+        heldEntity = null;
+        layoutStoveItems();
+    }
     
+    private void layoutStoveItems() {
+        // Position stove items vertically
+        float baseX = stoveX + 12f;
+        float baseY = stoveY + 12f;
+        float verticalGap = 50f;
+        
+        for (int i = 0; i < stoveItems.size(); i++) {
+            Edible edible = stoveItems.get(i);
+            float yOffset = i * verticalGap;
+            edible.setPosition(baseX, baseY + yOffset);
+        }
+    }
+
+    private Edible getStoveItemAt(float mouseX, float mouseY) {
+        for (int i = stoveItems.size() - 1; i >= 0; i--) {
+            Edible edible = stoveItems.get(i);
+            if (edible == null || edible.getSprite() == null) {
+                continue;
+            }
+            float itemX = edible.getSprite().getX();
+            float itemY = edible.getSprite().getY();
+            float itemRight = itemX + edible.getSprite().getWidth();
+            float itemTop = itemY + edible.getSprite().getHeight();
+            if (mouseX >= itemX && mouseX <= itemRight && mouseY >= itemY && mouseY <= itemTop) {
+                return edible;
+            }
+        }
+        return null;
+    }
+
+    private void updateStoveCooking(float deltaTime) {
+        // Update cooking timers for all items on stove
+        List<Edible> itemsToUpdate = new ArrayList<>(stoveItems);
+        boolean itemChanged = false;
+        
+        for (Edible edible : itemsToUpdate) {
+            Float cookTime = stoveCookTimers.get(edible);
+            if (cookTime == null) cookTime = 0f;
+            
+            cookTime += deltaTime;
+            stoveCookTimers.put(edible, cookTime);
+            
+            // Transition through cooking stages
+            if (cookTime >= OVERCOOKED_TIME) {
+                // Steak/Cooked → Overcooked
+                if (edible instanceof com.cosmicuisine.item.Steak || edible instanceof CookedSteak) {
+                    float x = edible.getX();
+                    float y = edible.getY();
+                    edible.dispose();
+                    OvercookedSteak overcooked = new OvercookedSteak();
+                    overcooked.setPosition(x, y);
+                    int idx = stoveItems.indexOf(edible);
+                    if (idx >= 0) {
+                        stoveItems.set(idx, overcooked);
+                        stoveCookTimers.remove(edible);
+                        stoveCookTimers.put(overcooked, cookTime);
+                        itemChanged = true;
+                    }
+                }
+            } else if (cookTime >= STOVE_COOK_TIME) {
+                // Steak → Cooked
+                if (edible instanceof com.cosmicuisine.item.Steak) {
+                    float x = edible.getX();
+                    float y = edible.getY();
+                    edible.dispose();
+                    CookedSteak cooked = new CookedSteak();
+                    cooked.setPosition(x, y);
+                    int idx = stoveItems.indexOf(edible);
+                    if (idx >= 0) {
+                        stoveItems.set(idx, cooked);
+                        stoveCookTimers.remove(edible);
+                        stoveCookTimers.put(cooked, cookTime);
+                        itemChanged = true;
+                    }
+                }
+            }
+        }
+        
+        if (itemChanged) {
+            layoutStoveItems();
+        }
     }
     
     @Override
@@ -158,10 +450,6 @@ public class GameScreen implements Screen {
         layoutUi();
 
         if (timeUp) {
-            timeUpTimer += deltaTime;
-            if (timeUpTimer >= 1.5f) {
-                game.setScreen(new LevelSelectorScreen(game));
-            }
             return;
         }
 
@@ -169,11 +457,23 @@ public class GameScreen implements Screen {
             elapsedTime += deltaTime;
             if (elapsedTime >= levelDuration) {
                 elapsedTime = levelDuration;
-                timeUp = true;
-                timeUpTimer = 0f;
-                menuOpen = false;
-                menuOptionsOpen = false;
-                paused = false;
+                finishLevel(false);
+                return;
+            }
+
+            float sfxVolume = game.getMasterVolume() * game.getSfxVolume();
+            customerManager.update(deltaTime, orderManager, maxCustomersPerLevel, totalCustomersSpawned, sfxVolume);
+            
+            // Track spawned customers
+            int currentCustomerCount = customerManager.getCustomerCount();
+            if (currentCustomerCount > previousCustomerCount) {
+                totalCustomersSpawned += (currentCustomerCount - previousCustomerCount);
+            }
+            previousCustomerCount = currentCustomerCount;
+
+            if (totalCustomersSpawned >= maxCustomersPerLevel) {
+
+                finishLevel(true);
                 return;
             }
         }
@@ -181,123 +481,140 @@ public class GameScreen implements Screen {
         int mouseX = Gdx.input.getX();
         int mouseY = Gdx.graphics.getHeight() - Gdx.input.getY();
         menuButton.updateHover(mouseX, mouseY);
+        boolean leftClicked = Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);
+        boolean rightClicked = Gdx.input.isButtonJustPressed(Input.Buttons.RIGHT);
+        boolean leftClickHandled = false;
 
-        // Handle glass interactions if menu is not open
+
+        // Handle glass, counter, and stack interactions if menu is not open
         if (!menuOpen) {
-            // Check if clicking on glasses sprite to pick up empty glass (only if not holding anything)
-            if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT) && heldEdible == null) {
+            updateStoveCooking(deltaTime);
+            if (leftClicked && heldEntity == null) {
                 if (glassesSprite != null) {
                     float glassesLeft = glassesSprite.getX();
                     float glassesRight = glassesSprite.getX() + glassesSprite.getWidth();
                     float glassesBottom = glassesSprite.getY();
                     float glassesTop = glassesSprite.getY() + glassesSprite.getHeight();
                     if (mouseX >= glassesLeft && mouseX <= glassesRight && mouseY >= glassesBottom && mouseY <= glassesTop) {
-                        heldEdible = new EmptyGlass();
-                        if (heldEdible.getSprite() != null) {
-                            heldEdible.setInHand(true);
-                            heldEdible.setPosition(mouseX - heldEdible.getSprite().getWidth() / 2f, mouseY - heldEdible.getSprite().getHeight() / 2f);
-                        }
+                        heldEntity = wrap(new EmptyGlass());
+                        leftClickHandled = true;
                     }
                 }
             }
-            // Check if clicking on juicer with empty glass to get filled glass
-            if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT) && heldEdible != null) {
+
+            if (leftClicked && heldEntity != null) {
                 if (mouseX >= juicerX - juicerWidth / 2f && mouseX <= juicerX + juicerWidth / 2f &&
                     mouseY >= juicerY && mouseY <= juicerY + juicerHeight) {
-                    // If holding an EmptyGlass, replace with FilledGlass
-                    if (heldEdible instanceof EmptyGlass) {
-                        heldEdible.dispose();
-                        heldEdible = new FilledGlass();
-                        if (heldEdible.getSprite() != null) {
-                            heldEdible.setInHand(true);
-                            heldEdible.setPosition(mouseX - heldEdible.getSprite().getWidth() / 2f, mouseY - heldEdible.getSprite().getHeight() / 2f);
-                        }
+                    Edible top = heldEntity.peekTop();
+                    if (top instanceof EmptyGlass) {
+                        top.dispose();
+                        heldEntity.getIngredients().clear();
+                        heldEntity.add(new FilledGlass());
                     }
                 }
             }
-            // Check clicking edibles to pick up
-            if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT) && heldEdible == null) {
-                int mx = mouseX; int my = mouseY;
-                Edible[] items = new Edible[] { upperBun, lowerBun, steak, cheese };
-                for (Edible it : items) {
-                    if (it != null && it.getSprite() != null) {
-                        float lx = it.getSprite().getX();
-                        float rx = lx + it.getSprite().getWidth();
-                        float by = it.getSprite().getY();
-                        float ty = by + it.getSprite().getHeight();
-                        if (mx >= lx && mx <= rx && my >= by && my <= ty) {
-                            heldEdible = it;
-                            heldEdible.setInHand(true);
-                            break;
-                        }
+
+            if (leftClicked && heldEntity == null) {
+                CounterSlot slot = getCounterSlotByEntityHit(mouseX, mouseY);
+                if (slot == null) {
+                    slot = getCounterSlotAt(mouseX, mouseY);
+                }
+                if (slot != null) {
+                    if (pickupFromSlot(slot, false)) {
+                        leftClickHandled = true;
                     }
+                } else if (mouseX >= stoveX && mouseX <= stoveX + stoveWidth && mouseY >= stoveY && mouseY <= stoveY + stoveHeight) {
+                    Edible pickedStoveItem = getStoveItemAt(mouseX, mouseY);
+                    if (pickedStoveItem != null) {
+                        stoveItems.remove(pickedStoveItem);
+                        stoveCookTimers.remove(pickedStoveItem);
+                        heldEntity = wrap(pickedStoveItem);
+                        layoutStoveItems();
+                        leftClickHandled = true;
+                    }
+                } else if (steakStackSprite != null && mouseX >= steakStackSprite.getX() && mouseX <= steakStackSprite.getX() + steakStackSprite.getWidth() && mouseY >= steakStackSprite.getY() && mouseY <= steakStackSprite.getY() + steakStackSprite.getHeight()) {
+                    heldEntity = wrap(new com.cosmicuisine.item.Steak());
+                    leftClickHandled = true;
+                } else if (cheeseStackSprite != null && mouseX >= cheeseStackSprite.getX() && mouseX <= cheeseStackSprite.getX() + cheeseStackSprite.getWidth() && mouseY >= cheeseStackSprite.getY() && mouseY <= cheeseStackSprite.getY() + cheeseStackSprite.getHeight()) {
+                    heldEntity = wrap(new Cheese());
+                    leftClickHandled = true;
+                } else if (bunStackSprite != null && mouseX >= bunStackSprite.getX() && mouseX <= bunStackSprite.getX() + bunStackSprite.getWidth() && mouseY >= bunStackSprite.getY() && mouseY <= bunStackSprite.getY() + bunStackSprite.getHeight()) {
+                    heldEntity = wrap(new LowerBun());
+                    leftClickHandled = true;
                 }
             }
-            
-            // Check cheese stack click (left click) to spawn a cheese
-            if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT) && heldEdible == null) {
-                if (cheeseStackSprite != null) {
-                    float cx = cheeseStackSprite.getX();
-                    float cy = cheeseStackSprite.getY();
-                    float cw = cheeseStackSprite.getWidth();
-                    float ch = cheeseStackSprite.getHeight();
-                    if (mouseX >= cx && mouseX <= cx + cw && mouseY >= cy && mouseY <= cy + ch) {
-                        heldEdible = new Cheese();
-                        if (heldEdible.getSprite() != null) {
-                            heldEdible.setInHand(true);
-                            heldEdible.setPosition(mouseX - heldEdible.getSprite().getWidth() / 2f, mouseY - heldEdible.getSprite().getHeight() / 2f);
-                        }
-                    }
+
+            if (rightClicked && heldEntity == null) {
+                CounterSlot slot = getCounterSlotAt(mouseX, mouseY);
+                if (slot != null) {
+                    pickupFromSlot(slot, true);
+                } else if (bunStackSprite != null && mouseX >= bunStackSprite.getX() && mouseX <= bunStackSprite.getX() + bunStackSprite.getWidth() && mouseY >= bunStackSprite.getY() && mouseY <= bunStackSprite.getY() + bunStackSprite.getHeight()) {
+                    heldEntity = wrap(new UpperBun());
                 }
             }
-            
-            // Check bun stack clicks
-            if (heldEdible == null && bunStackSprite != null) {
-                float bx = bunStackSprite.getX();
-                float by = bunStackSprite.getY();
-                float bw = bunStackSprite.getWidth();
-                float bh = bunStackSprite.getHeight();
-                if (mouseX >= bx && mouseX <= bx + bw && mouseY >= by && mouseY <= by + bh) {
-                    // Left click: spawn lowerBun
-                    if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
-                        heldEdible = new LowerBun();
-                        if (heldEdible.getSprite() != null) {
-                            heldEdible.setInHand(true);
-                            heldEdible.setPosition(mouseX - heldEdible.getSprite().getWidth() / 2f, mouseY - heldEdible.getSprite().getHeight() / 2f);
+
+            if (leftClicked && heldEntity != null && !leftClickHandled) {
+                if (customerManager.getCustomerAt(mouseX, mouseY) != null) {
+                    int customerCountBefore = customerManager.getCustomerCount();
+                    if (customerManager.tryServeCustomer(mouseX, mouseY, heldEntity, orderManager)) {
+                        int customerCountAfter = customerManager.getCustomerCount();
+                        if (customerCountAfter < customerCountBefore) {
+                            customersSatisfied++;
+                            if (satisfiedSound != null) {
+                                float vol = game.getMasterVolume() * game.getSfxVolume();
+                                satisfiedSound.play(vol);
+                            }
                         }
+                        heldEntity.dispose();
+                        heldEntity = null;
                     }
-                    // Right click: spawn upperBun
-                    if (Gdx.input.isButtonJustPressed(Input.Buttons.RIGHT)) {
-                        heldEdible = new UpperBun();
-                        if (heldEdible.getSprite() != null) {
-                            heldEdible.setInHand(true);
-                            heldEdible.setPosition(mouseX - heldEdible.getSprite().getWidth() / 2f, mouseY - heldEdible.getSprite().getHeight() / 2f);
-                        }
+                    leftClickHandled = true;
+                } else if (mouseX >= stoveX && mouseX <= stoveX + stoveWidth && mouseY >= stoveY && mouseY <= stoveY + stoveHeight) {
+                    startStoveCooking();
+                } else {
+                    CounterSlot slot = getCounterSlotAt(mouseX, mouseY);
+                    if (slot != null) {
+                        placeHeldEntityOnSlot(slot);
                     }
                 }
             }
         }
 
-        // Update held edible position to follow cursor
-        if (heldEdible != null && heldEdible.getSprite() != null) {
-            float ex = mouseX - heldEdible.getSprite().getWidth() / 2f;
-            float ey = mouseY - heldEdible.getSprite().getHeight() / 2f;
-            heldEdible.setPosition(ex, ey);
+        // Update held stack position to follow cursor
+        if (heldEntity != null && !heldEntity.isEmpty()) {
+            setHeldEntityPosition(mouseX, mouseY);
         }
 
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
-            paused = !paused;
+            if (menuOptionsOpen) {
+                menuOptionsOpen = false;
+            } else if (menuOpen) {
+                menuOpen = false;
+                paused = false;
+            } else {
+                menuOpen = true;
+                paused = true;
+            }
         }
-        if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT) && menuButton.isClicked(mouseX, mouseY)) {
-            paused = !paused;
+        // Toggle debug lines with Ctrl + D
+        if ((Gdx.input.isKeyPressed(Input.Keys.CONTROL_LEFT) || Gdx.input.isKeyPressed(Input.Keys.CONTROL_RIGHT))
+                && Gdx.input.isKeyJustPressed(Input.Keys.D)) {
+            DebugLines = !DebugLines;
+        }
+        if (leftClicked && menuButton.isClicked(mouseX, mouseY)) {
+            menuOpen = !menuOpen;
+            paused = menuOpen;
+            if (!menuOpen) {
+                menuOptionsOpen = false;
+            }
         }
 
         // Check recycle bin click (delete held item)
-        if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
+        if (leftClicked) {
             if (mouseX >= binX && mouseX <= binX + binW && mouseY >= binY && mouseY <= binY + binH) {
-                if (heldEdible != null) {
-                    heldEdible.dispose();
-                    heldEdible = null;
+                if (heldEntity != null) {
+                    heldEntity.dispose();
+                    heldEntity = null;
                 }
             }
         }
@@ -322,15 +639,40 @@ public class GameScreen implements Screen {
         if (bunStackSprite != null) {
             bunStackSprite.draw(batch);
         }
-        // draw edibles placed on bench
-        if (upperBun != null && upperBun.getSprite() != null && !upperBun.isInHand()) upperBun.getSprite().draw(batch);
-        if (lowerBun != null && lowerBun.getSprite() != null && !lowerBun.isInHand()) lowerBun.getSprite().draw(batch);
-        if (steak != null && steak.getSprite() != null && !steak.isInHand()) steak.getSprite().draw(batch);
-        if (cheese != null && cheese.getSprite() != null && !cheese.isInHand()) cheese.getSprite().draw(batch);
-        // (held edible rendered below)
-        // draw held edible on top
-        if (heldEdible != null && heldEdible.getSprite() != null) heldEdible.getSprite().draw(batch);
+        if (steakStackSprite != null) {
+            steakStackSprite.draw(batch);
+        }
+        // draw counter stacks and stove contents
+        for (CounterSlot slot : counterSlots) {
+            if (slot.getEntity() != null) {
+                for (Edible edible : slot.getEntity().getIngredients()) {
+                    if (edible != null && edible.getSprite() != null) {
+                        edible.getSprite().draw(batch);
+                    }
+                }
+            }
+        }
+        // Draw stove items
+        for (Edible edible : stoveItems) {
+            if (edible != null && edible.getSprite() != null) {
+                edible.getSprite().draw(batch);
+            }
+        }
+        customerManager.render(batch, font, orderManager);
+        // draw held stack on top
+        if (heldEntity != null) {
+            for (Edible edible : heldEntity.getIngredients()) {
+                if (edible != null && edible.getSprite() != null) {
+                    edible.getSprite().draw(batch);
+                }
+            }
+        }
         batch.end();
+
+        // Update bgm volume dynamically
+        if (bgmA2 != null) {
+            bgmA2.setVolume(game.getMasterVolume() * game.getMusicVolume());
+        }
 
         // If no background image, fill with a dark color
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
@@ -340,41 +682,52 @@ public class GameScreen implements Screen {
         }
         shapeRenderer.end();
 
-        // Debug: draw juicer rectangle
-        shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
-        shapeRenderer.setColor(Color.YELLOW);
-        shapeRenderer.rect(juicerX - juicerWidth / 2f, juicerY, juicerWidth, juicerHeight);
-        // draw recycle bin debug rect
-        shapeRenderer.setColor(Color.FIREBRICK);
-        shapeRenderer.rect(binX, binY, binW, binH);
-        // draw stacks debug rects
-        if (cheeseStackSprite != null) {
-            shapeRenderer.setColor(Color.ORANGE);
-            shapeRenderer.rect(cheeseStackSprite.getX(), cheeseStackSprite.getY(), cheeseStackSprite.getWidth(), cheeseStackSprite.getHeight());
+        if (DebugLines) {
+            renderDebugLines(shapeRenderer);
         }
-        if (bunStackSprite != null) {
-            shapeRenderer.setColor(Color.LIME);
-            shapeRenderer.rect(bunStackSprite.getX(), bunStackSprite.getY(), bunStackSprite.getWidth(), bunStackSprite.getHeight());
-        }
-        shapeRenderer.end();
 
         // render menu button at bottom center
         menuButton.render(shapeRenderer, batch, smallFont);
 
         // render circular clock beside the menu button
         float progress = MathUtils.clamp(elapsedTime / levelDuration, 0f, 1f);
+        float timeRemaining = levelDuration - elapsedTime;
+        boolean isLastTenSeconds = timeRemaining <= 10f && timeRemaining > 0f;
+        
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
         shapeRenderer.setColor(0.06f, 0.06f, 0.08f, 0.88f);
         shapeRenderer.circle(clockX, clockY, clockRadius);
         shapeRenderer.end();
 
+        // Draw filled arc for progress
+        if (progress > 0f) {
+            shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+            Color arcColor = isLastTenSeconds ? Color.RED : Color.GREEN;
+            shapeRenderer.setColor(arcColor);
+            
+            // Draw filled arc as triangular segments from center
+            float segments = Math.max(30, (int)(progress * 360f / 4f));
+            float angleStep = (progress * 360f) / segments;
+            
+            for (int i = 0; i < segments; i++) {
+                float angle1 = 90f - i * angleStep;
+                float angle2 = 90f - (i + 1) * angleStep;
+                float rad1 = (float) Math.toRadians(angle1);
+                float rad2 = (float) Math.toRadians(angle2);
+                
+                float x1 = clockX + clockRadius * (float) Math.cos(rad1);
+                float y1 = clockY + clockRadius * (float) Math.sin(rad1);
+                float x2 = clockX + clockRadius * (float) Math.cos(rad2);
+                float y2 = clockY + clockRadius * (float) Math.sin(rad2);
+                
+                shapeRenderer.triangle(clockX, clockY, x1, y1, x2, y2);
+            }
+            shapeRenderer.end();
+        }
+
         shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
         shapeRenderer.setColor(Color.WHITE);
         shapeRenderer.circle(clockX, clockY, clockRadius);
-        if (progress > 0f) {
-            shapeRenderer.setColor(Color.GREEN);
-            shapeRenderer.arc(clockX, clockY, clockRadius * 0.88f, 90f, -360f * progress);
-        }
         shapeRenderer.end();
 
         batch.begin();
@@ -384,11 +737,6 @@ public class GameScreen implements Screen {
         // layout.setText(font, timeText);
         // font.draw(batch, timeText, clockX - layout.width / 2f, clockY + layout.height / 2f);
         batch.end();
-
-        // Menu overlay when paused/menuOpen
-        if (paused) {
-            menuOpen = true;
-        }
 
         if (menuOpen) {
             // dim background with brownish hue except center panel
@@ -471,34 +819,56 @@ public class GameScreen implements Screen {
                 smallFont.draw(batch, "Volume: " + Math.round(game.getMasterVolume()*100f) + "%", panelX + panelW*0.12f, panelY + panelH*0.78f + 100f);
                 batch.end();
                 
-                // ESC closes options overlay
-                if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
-                    menuOptionsOpen = false;
-                }
-            }
-            // ESC closes menu
-            if (!menuOptionsOpen && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
-                menuOpen = false;
-                paused = false;
             }
         }
+    }
 
-        if (timeUp) {
-            shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-            shapeRenderer.setColor(0f, 0f, 0f, 0.8f);
-            shapeRenderer.rect(0, 0, CosmicCuisineGame.SCREEN_WIDTH, CosmicCuisineGame.SCREEN_HEIGHT);
-            shapeRenderer.end();
-
-            batch.begin();
-            font.getData().setScale(2.0f);
-            font.setColor(Color.WHITE);
-            layout.setText(font, "TIME'S UP");
-            font.draw(batch, "TIME'S UP", (CosmicCuisineGame.SCREEN_WIDTH - layout.width) / 2f, CosmicCuisineGame.SCREEN_HEIGHT * 0.58f);
-            smallFont.getData().setScale(0.95f);
-            layout.setText(smallFont, "Returning to level selector...");
-            smallFont.draw(batch, "Returning to level selector...", (CosmicCuisineGame.SCREEN_WIDTH - layout.width) / 2f, CosmicCuisineGame.SCREEN_HEIGHT * 0.44f);
-            batch.end();
+    private void finishLevel(boolean levelCompleted) {
+        if (bgmA2 != null) {
+            bgmA2.stop();
         }
+        game.setScreen(new LevelCompleteScreen(game, elapsedTime, totalCustomersSpawned, customersSatisfied, levelCompleted));
+    }
+
+    private void renderDebugLines(ShapeRenderer shapeRenderer) {
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
+        shapeRenderer.setColor(Color.YELLOW);
+        shapeRenderer.rect(juicerX - juicerWidth / 2f, juicerY, juicerWidth, juicerHeight);
+
+        shapeRenderer.setColor(Color.ORANGE);
+        shapeRenderer.rect(stoveX, stoveY, stoveWidth, stoveHeight);
+
+        shapeRenderer.setColor(Color.SKY);
+        for (CounterSlot slot : counterSlots) {
+            shapeRenderer.rect(slot.x, slot.y, slot.width, slot.height);
+        }
+
+        shapeRenderer.setColor(Color.FIREBRICK);
+        shapeRenderer.rect(binX, binY, binW, binH);
+
+        if (cheeseStackSprite != null) {
+            shapeRenderer.setColor(Color.ORANGE);
+            shapeRenderer.rect(cheeseStackSprite.getX(), cheeseStackSprite.getY(), cheeseStackSprite.getWidth(), cheeseStackSprite.getHeight());
+        }
+        if (bunStackSprite != null) {
+            shapeRenderer.setColor(Color.LIME);
+            shapeRenderer.rect(bunStackSprite.getX(), bunStackSprite.getY(), bunStackSprite.getWidth(), bunStackSprite.getHeight());
+        }
+        if (steakStackSprite != null) {
+            shapeRenderer.setColor(Color.PURPLE);
+            shapeRenderer.rect(steakStackSprite.getX(), steakStackSprite.getY(), steakStackSprite.getWidth(), steakStackSprite.getHeight());
+        }
+        shapeRenderer.end();
+    }
+
+    private int calculateMaxCustomersPerLevel(int level) {
+        level = Math.max(1, Math.min(level, 10));
+        return Math.round(MathUtils.lerp(6f, 10f, (level - 1) / 9f));
+    }
+
+    private int calculateMaxCustomer(int level) {
+        level = Math.max(1, Math.min(level, 10));
+        return Math.round(MathUtils.lerp(2f, 6f, (level - 1) / 9f));
     }
     
     @Override
@@ -517,10 +887,34 @@ public class GameScreen implements Screen {
         if (bunStackTexture != null) {
             bunStackTexture.dispose();
         }
+        if (steakStackTexture != null) {
+            steakStackTexture.dispose();
+        }
+        // Dispose all stove items
+        for (Edible edible : stoveItems) {
+            if (edible != null) {
+                edible.dispose();
+            }
+        }
+        stoveItems.clear();
+        for (CounterSlot slot : counterSlots) {
+            if (slot.getEntity() != null) {
+                slot.getEntity().dispose();
+            }
+        }
         if (upperBun != null) upperBun.dispose();
         if (lowerBun != null) lowerBun.dispose();
         if (steak != null) steak.dispose();
         if (cheese != null) cheese.dispose();
-        if (heldEdible != null) heldEdible.dispose();
+        if (heldEntity != null) heldEntity.dispose();
+        customerManager.dispose();
+        orderManager.dispose();
+        if (bgmA2 != null) {
+            bgmA2.stop();
+            bgmA2.dispose();
+        }
+        if (satisfiedSound != null) {
+            satisfiedSound.dispose();
+        }
     }
 }

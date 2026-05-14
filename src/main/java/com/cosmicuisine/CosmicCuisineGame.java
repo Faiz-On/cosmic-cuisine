@@ -3,6 +3,7 @@ package com.cosmicuisine;
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
+import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -23,6 +24,9 @@ public class CosmicCuisineGame extends ApplicationAdapter {
     private boolean f11PressedLastFrame = false;
     private int highestUnlockedLevel = 1;
     private float masterVolume = 1f;
+    private float musicVolume = 1f;
+    private float sfxVolume = 1f;
+    private Music menuMusic;
     
     @Override
     public void create() {
@@ -75,6 +79,11 @@ public class CosmicCuisineGame extends ApplicationAdapter {
     
     @Override
     public void dispose() {
+        if (menuMusic != null) {
+            menuMusic.stop();
+            menuMusic.dispose();
+            menuMusic = null;
+        }
         if (currentScreen != null) {
             currentScreen.dispose();
         }
@@ -105,6 +114,53 @@ public class CosmicCuisineGame extends ApplicationAdapter {
 
     public void setMasterVolume(float masterVolume) {
         this.masterVolume = Math.max(0f, Math.min(1f, masterVolume));
+        updateMenuMusicVolume();
+    }
+
+    public float getMusicVolume() {
+        return musicVolume;
+    }
+
+    public void setMusicVolume(float musicVolume) {
+        this.musicVolume = Math.max(0f, Math.min(1f, musicVolume));
+        updateMenuMusicVolume();
+    }
+
+    public float getSfxVolume() {
+        return sfxVolume;
+    }
+
+    public void setSfxVolume(float sfxVolume) {
+        this.sfxVolume = Math.max(0f, Math.min(1f, sfxVolume));
+    }
+
+    public void playMenuMusic() {
+        if (menuMusic == null) {
+            try {
+                menuMusic = Gdx.audio.newMusic(Gdx.files.internal("assets/music/intersteller.mp3"));
+                menuMusic.setLooping(true);
+            } catch (Exception ignored) {
+                menuMusic = null;
+                return;
+            }
+        }
+
+        updateMenuMusicVolume();
+        if (!menuMusic.isPlaying()) {
+            menuMusic.play();
+        }
+    }
+
+    public void stopMenuMusic() {
+        if (menuMusic != null && menuMusic.isPlaying()) {
+            menuMusic.stop();
+        }
+    }
+
+    private void updateMenuMusicVolume() {
+        if (menuMusic != null) {
+            menuMusic.setVolume(masterVolume * musicVolume);
+        }
     }
     
     public SpriteBatch getBatch() {

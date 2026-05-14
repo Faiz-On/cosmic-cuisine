@@ -8,6 +8,7 @@ public abstract class BaseEdible implements Edible {
     protected Sprite sprite;
     protected Texture texture;
     protected boolean holdable = true;
+    protected boolean canStack = true;
     protected boolean inHand = false;
     protected boolean servable = true;
 
@@ -15,6 +16,10 @@ public abstract class BaseEdible implements Edible {
     public boolean isHoldable() { return holdable; }
     @Override
     public void setHoldable(boolean v) { holdable = v; }
+    @Override
+    public boolean canStack() { return canStack; }
+    @Override
+    public void setCanStack(boolean v) { canStack = v; }
     @Override
     public boolean isInHand() { return inHand; }
     @Override

@@ -11,6 +11,7 @@ public class LowerBun extends BaseEdible {
             texture = new Texture(Gdx.files.internal("assets/images/lowerBun.png"));
             sprite = new Sprite(texture);
             sprite.setSize(CosmicCuisineGame.SCREEN_WIDTH * 0.08f, CosmicCuisineGame.SCREEN_HEIGHT * 0.08f);
+            canStack = true;
         } catch (Exception e) {
             texture = null;
             sprite = null;

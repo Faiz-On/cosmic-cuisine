@@ -10,7 +10,8 @@ public class Cheese extends BaseEdible {
         try {
             texture = new Texture(Gdx.files.internal("assets/images/cheese.png"));
             sprite = new Sprite(texture);
-            sprite.setSize(CosmicCuisineGame.SCREEN_WIDTH * 0.08f, CosmicCuisineGame.SCREEN_HEIGHT * 0.06f);
+            sprite.setSize(CosmicCuisineGame.SCREEN_WIDTH * 0.10f, CosmicCuisineGame.SCREEN_HEIGHT * 0.07f);
+            canStack = true;
         } catch (Exception e) {
             texture = null;
             sprite = null;

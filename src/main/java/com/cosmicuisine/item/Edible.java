@@ -6,6 +6,8 @@ import com.badlogic.gdx.graphics.g2d.Sprite;
 public interface Edible {
     boolean isHoldable();
     void setHoldable(boolean v);
+    boolean canStack();
+    void setCanStack(boolean v);
     boolean isInHand();
     void setInHand(boolean v);
     boolean isServable();

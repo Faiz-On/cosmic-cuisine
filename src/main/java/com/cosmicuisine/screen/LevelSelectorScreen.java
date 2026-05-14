@@ -61,6 +61,7 @@ public class LevelSelectorScreen implements Screen {
         }
 
         layoutUi();
+        game.playMenuMusic();
     }
 
     private void layoutUi() {
@@ -125,16 +126,22 @@ public class LevelSelectorScreen implements Screen {
 
         if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
             if (backButton.isClicked(mouseX, mouseY)) {
+                game.playMenuMusic();
                 game.setScreen(new TitleScreen(game));
                 return;
             }
 
             for (int i = 0; i < levelButtons.length; i++) {
                 if (levelButtons[i].isClicked(mouseX, mouseY)) {
+                    game.stopMenuMusic();
                     game.setScreen(new GameScreen(game, i + 1));
                     return;
                 }
             }
+        }
+
+        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+            game.setScreen(new TitleScreen(game));
         }
     }
 

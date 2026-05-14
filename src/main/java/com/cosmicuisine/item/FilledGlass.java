@@ -10,6 +10,7 @@ public class FilledGlass extends BaseEdible {
             texture = new Texture(Gdx.files.internal("assets/images/filledGlass.png"));
             sprite = new Sprite(texture);
             sprite.setSize(100f, 100f);
+            canStack = false;
         } catch (Exception e) {
             texture = null;
             sprite = null;
