@@ -116,6 +116,7 @@ public class ModeSelectorScreen implements Screen {
                 return;
             }
             if (inventoryModeButton.isClicked(mouseX, mouseY)) {
+                game.stopMenuMusic();
                 game.setScreen(new InventoryModeScreen(game));
                 return;
             }
