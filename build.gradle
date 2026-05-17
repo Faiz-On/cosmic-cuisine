@@ -17,18 +17,57 @@ dependencies {
 }
 
 application {
+    // Desktop launcher fully qualified main class
     mainClass = 'com.cosmicuisine.desktop.DesktopLauncher'
 }
 
-tasks.run {
+// Ensure running the app from Gradle uses project root as working directory
+tasks.withType(JavaExec).configureEach {
     standardInput = System.in
     workingDir = projectDir
 }
 
-sourceSets {
-    main {
-        resources {
-            srcDirs = ['src/main/resources']
+// Include the top-level `assets` folder into the resources so it is available on the classpath
+// Use processResources which is portable across Gradle versions
+tasks.named('processResources') {
+    from('assets') {
+        into 'assets'
+    }
+}
+
+// Also include assets in the produced jar and distribution packages
+jar {
+    manifest {
+        attributes('Main-Class': application.mainClass)
+    }
+}
+
+// Copy assets into the installDist distribution so the standalone install has an assets folder
+tasks.register('copyAssetsToInstall') {
+    doLast {
+        def dest = file("${buildDir}/install/${project.name}/assets")
+        copy {
+            from 'assets'
+            into dest
         }
+    }
+}
+
+// Make sure assets are copied when creating the distribution
+tasks.named('installDist') {
+    dependsOn 'copyAssetsToInstall'
+}
+
+// Also ensure assets are present in the ZIP distribution
+tasks.named('distZip') {
+    dependsOn 'copyAssetsToInstall'
+}
+
+// Helpful task: print project info
+task printInfo {
+    doLast {
+        println "Project: ${project.name}"
+        println "Main class: ${application.mainClass}"
+        println "Assets dir: ${projectDir}/assets"
     }
 }

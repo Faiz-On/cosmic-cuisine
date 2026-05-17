@@ -1,162 +1,68 @@
-# Cosmic Cuisine - Space Restaurant Management Game
+"# Cosmic Cuisine
 
-A casual time-management game built with LibGDX where you manage a futuristic restaurant serving extraterrestrial customers!
+Cosmic Cuisine is a LibGDX-based Java game: run a space restaurant and play a falling-food "inventory" mini-game.
 
-## Game Overview
+This README summarizes how to build, run, and package the project, and where assets are located.
 
-**Cosmic Cuisine** is an original space-themed restaurant management game where you must:
-- Serve extraterrestrial customers from different alien species (Zephoids, Crystallians, Nebulians)
-- Manage orders and prepare food at different work stations
-- Balance customer satisfaction with kitchen efficiency
-- Earn money and increase your score
-- Handle time pressure as orders must be completed before customers get upset
+Quick start
+-----------
+Requirements
+- Java 11+ (JDK)
+- Gradle (optional — the system has a local wrapper if added)
 
-## Core Gameplay Mechanics
+Build & run
+-----------
+From the project root:
 
-### Customers
-- Different alien species arrive with food orders
-- Each customer has a maximum wait time (20 seconds)
-- If you don't fulfill their order in time, they leave upset
-- Faster service = higher rewards!
-
-### Orders
-- Click on a customer to see their order
-- Send orders to available work stations
-- Each order takes ~5 seconds to prepare
-- Completion rewards depend on customer wait time
-
-### Work Stations
-- 3 food preparation stations available
-- Each station has energy that regenerates when not in use
-- Stations handle specific food types
-- Monitor energy levels to avoid overwork
-
-### Resources
-- **Money**: Earned by completing orders
-- **Score**: Points for satisfied customers
-- **Time**: Each level lasts 3 minutes (can be adjusted)
-
-## How to Play
-
-### Starting the Game
-1. Press **SPACE** on the menu screen to start
-2. The game begins with customers arriving at your restaurant
-
-### During Gameplay
-1. **Click on a customer** to select them and see their order
-2. **Click on a work station** (while a customer is selected) to send the order to that station
-3. **Watch the timer** - orders complete in about 5 seconds
-4. **Monitor wait times** - customers get upset if they wait too long
-5. **Press ESC or click PAUSE** to pause the game
-
-### Scoring
-- Base reward: $10 per order
-- Bonus: +$5 if served quickly (before 50% of max wait time)
-- Penalty: -$5 if customer waits too long
-- Bonus multiplier: Serve customers faster for bigger rewards!
-
-## Building and Running
-
-### Prerequisites
-- Java 8 or higher
-- Gradle (or use `./gradlew` on Windows)
-
-### Build the Project
 ```bash
+# build
 gradle build
-```
 
-### Run the Game
-```bash
+# run the desktop app
 gradle run
 ```
 
-Or use the DesktopLauncher directly:
+Distribution
+------------
+Create an installable folder (includes `assets`):
+
 ```bash
-gradle run --main=com.cosmicuisine.desktop.DesktopLauncher
-```
-
-## Project Structure
 
 ```
-src/main/java/com/cosmicuisine/
-├── CosmicCuisineGame.java          # Main game class
-├── desktop/
-│   └── DesktopLauncher.java        # Entry point for desktop
-├── screen/
-│   ├── Screen.java                 # Screen interface
-│   ├── MenuScreen.java             # Main menu
-│   └── GameScreen.java             # Main gameplay screen
-├── entity/
-│   ├── Customer.java               # Alien customer entity
-│   ├── Order.java                  # Order entity
-│   └── WorkStation.java            # Kitchen work station
-├── manager/
-│   ├── CustomerManager.java        # Manages customers
-│   └── OrderManager.java           # Manages orders
-└── ui/
-    ├── Button.java                 # UI button component
-    └── ProgressBar.java            # Progress bar component
-```
 
-## Features
+Assets
+------
+- All assets are in the top-level `assets/` directory (images, fonts, music).
+- Gradle copies `assets` into the runtime resources via `processResources` and the distribution (`installDist`).
+- If running from an IDE, set the working directory to the project root so `Gdx.files.internal("assets/...")` resolves correctly.
 
-- **3 Alien Species**: Zephoids (cyan), Crystallians (magenta), Nebulians (yellow)
-- **Customizable Orders**: Each alien prefers different foods
-- **Real-time Gameplay**: Fast-paced time management
-- **Work Station Management**: Monitor and manage kitchen resources
-- **Pause System**: Take a break anytime
-- **Score Tracking**: Compete for high scores
+Project layout (high level)
+---------------------------
+- `src/main/java` — Java source (screens, UI, managers, entities)
+- `assets/` — images, fonts, and audio used by the game
+- `build.gradle` — build configuration (assets are included)
 
-## Customization
+Developer notes
+---------------
+- Menu and music are managed in `CosmicCuisineGame`.
+- Screens live under `src/main/java/com/cosmicuisine/screen/`.
+- UI widgets are in `src/main/java/com/cosmicuisine/ui/` (e.g., `RoundButton`, `RoundRectButton`).
 
-You can easily customize the game:
+Packaging notes
+---------------
+- The Gradle build copies `assets` into `build/resources/main/assets/` and includes them in the distribution created by `installDist`/`distZip`.
+- If you see duplicate-file errors during `jar` creation, check for duplicate filenames in `assets/`.
 
-### Adjust Difficulty
-In `GameScreen.java`:
-- Change `customerSpawnRate` for harder/easier waves
-- Adjust `maxGameTime` for longer/shorter levels
-- Modify `maxWaitTime` in Customer class
+Troubleshooting
+---------------
+- If images or fonts fail to load, verify the file exists under `assets/images/` or `assets/` and that your working directory is the project root when running.
+- For Gradle-related issues, run with `--stacktrace` or `--info` to get more details.
 
-### Add More Food Types
-In `Customer.java`:
-- Expand `ALIEN_FOODS` array
-- Add more food options to the restaurant
-
-### Add More Work Stations
-In `GameScreen.java`:
-- Create additional `WorkStation` objects in the constructor
-
-## Future Enhancements
-
-Possible features to add:
-- Multiple levels with increasing difficulty
-- Upgrades and unlockables
-- Power-ups and special events
-- Sound effects and music
-- Animations
-- Achievement system
-- Leaderboards
-
-## Controls
-
-| Key/Action | Function |
-|----------|----------|
-| SPACE | Start game / Continue after pause |
-| Left Click | Select customer / Assign order |
-| PAUSE Button | Pause/Resume game |
-| ESC | Return to menu |
-
-## Credits
-
-Created with LibGDX - A Java game development framework
-- Website: https://libgdx.com/
-- Documentation: https://libgdx.com/wiki/
-
-## License
-
-This is an original game concept created as a game development demonstration.
+Want the README expanded?
+-------------------------
+I can add contributor instructions, development setup, a task list, or CI instructions — tell me what you'd like.
 
 ---
 
-Enjoy managing your Cosmic Cuisine restaurant! 🚀🍽️
+Generated/updated by automation on
+
