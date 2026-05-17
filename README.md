@@ -58,11 +58,5 @@ Troubleshooting
 - If images or fonts fail to load, verify the file exists under `assets/images/` or `assets/` and that your working directory is the project root when running.
 - For Gradle-related issues, run with `--stacktrace` or `--info` to get more details.
 
-Want the README expanded?
--------------------------
-I can add contributor instructions, development setup, a task list, or CI instructions — tell me what you'd like.
-
----
-
 Generated/updated by automation on
 
