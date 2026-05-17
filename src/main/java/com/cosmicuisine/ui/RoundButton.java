@@ -1,6 +1,8 @@
 package com.cosmicuisine.ui;
 
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -12,6 +14,9 @@ public class RoundButton {
     private boolean hovered = false;
     private boolean enabled = true;
     private boolean iconMenu = false;
+    private Texture backgroundTexture = null;
+    private float labelScale = 1f;
+    private float hoverScaleMultiplier = 1.12f;
 
     public RoundButton(float x, float y, float radius, String label) {
         this.x = x;
@@ -25,8 +30,17 @@ public class RoundButton {
         this.iconMenu = iconMenu;
     }
 
+    public RoundButton(float x, float y, float radius, String label, String imagePath) {
+        this(x, y, radius, label);
+        if (imagePath != null && !imagePath.isEmpty()) {
+            this.backgroundTexture = new Texture(Gdx.files.internal(imagePath));
+        }
+    }
+
     public void setPosition(float x, float y) { this.x = x; this.y = y; }
     public void setRadius(float r) { this.radius = r; }
+    public void setLabelScale(float scale) { this.labelScale = Math.max(0.01f, scale); }
+    public void setHoverScaleMultiplier(float multiplier) { this.hoverScaleMultiplier = Math.max(1f, multiplier); }
 
     public boolean isClicked(float mx, float my) {
         if (!enabled) return false;
@@ -41,11 +55,31 @@ public class RoundButton {
 
     public void setEnabled(boolean v) { enabled = v; if(!v) hovered = false; }
 
+    public void dispose() {
+        if (backgroundTexture != null) {
+            backgroundTexture.dispose();
+            backgroundTexture = null;
+        }
+    }
+
     public void render(ShapeRenderer shapes, SpriteBatch batch, BitmapFont font) {
+        if (hovered){
+            setRadius(radius * hoverScaleMultiplier);
+        }
+        if (backgroundTexture != null) {
+            batch.begin();
+            batch.setColor(!enabled ? new Color(1f, 1f, 1f, 0.45f) : Color.WHITE);
+            batch.draw(backgroundTexture, x - radius, y - radius, radius * 2f, radius * 2f);
+            batch.setColor(Color.WHITE);
+            batch.end();
+        }
+
         shapes.begin(ShapeRenderer.ShapeType.Filled);
-        Color bg = !enabled ? new Color(0.18f,0.18f,0.22f,1f) : hovered ? new Color(0.2f,0.6f,1f,1f) : new Color(0.12f,0.5f,0.38f,0.9f);
-        shapes.setColor(bg);
-        shapes.circle(x, y, radius);
+        if (backgroundTexture == null) {
+            Color bg = !enabled ? new Color(0.18f,0.18f,0.22f,1f) : hovered ? new Color(0.2f,0.6f,1f,1f) : new Color(0.12f,0.5f,0.38f,0.9f);
+            shapes.setColor(bg);
+            shapes.circle(x, y, radius);
+        }
 
         if (iconMenu) {
             float barWidth = radius * 0.95f;
@@ -60,17 +94,20 @@ public class RoundButton {
         shapes.end();
 
         shapes.begin(ShapeRenderer.ShapeType.Line);
-        shapes.setColor(enabled ? Color.WHITE : Color.DARK_GRAY);
+        shapes.setColor(enabled ? Color.GOLDENROD : Color.DARK_GRAY);
         shapes.circle(x, y, radius);
         shapes.end();
 
         if (!iconMenu && label != null) {
             batch.begin();
-            float orig = font.getData().scaleX;
-            if (hovered) font.getData().setScale(orig * 1.12f);
+            font.setColor(!enabled ? Color.DARK_GRAY : hovered ? Color.GOLDENROD : Color.BLACK);
+            float origX = font.getData().scaleX;
+            float origY = font.getData().scaleY;
+            float scale = labelScale * (hovered ? hoverScaleMultiplier : 1f);
+            font.getData().setScale(origX * scale, origY * scale);
             GlyphLayout layout = new GlyphLayout(font, label);
             font.draw(batch, label, x - layout.width/2f, y + layout.height/2f);
-            font.getData().setScale(orig);
+            font.getData().setScale(origX, origY);
             batch.end();
         }
     }

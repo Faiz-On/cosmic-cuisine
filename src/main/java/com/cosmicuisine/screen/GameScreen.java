@@ -36,7 +36,7 @@ public class GameScreen implements Screen {
     private BitmapFont smallFont;
     private RoundButton menuButton;
     private boolean paused = false;
-    private float levelDuration = 30f;
+    private float levelDuration = 300f;
     private float elapsedTime = 0f;
     private boolean timeUp = false;
     private int levelNumber;
@@ -83,6 +83,7 @@ public class GameScreen implements Screen {
     private final OrderManager orderManager;
     private Music bgmA2;
     private Sound satisfiedSound;
+    private static final float BGM_A2_VOLUME = 0.1f;
     private final List<Edible> stoveItems = new ArrayList<>();
     private final java.util.Map<Edible, Float> stoveCookTimers = new java.util.HashMap<>();
     private static final float STOVE_COOK_TIME = 4f;
@@ -119,7 +120,7 @@ public class GameScreen implements Screen {
             bgmA2 = Gdx.audio.newMusic(Gdx.files.internal("assets/music/A2.mp3"));
             bgmA2.setLooping(true);
             if (bgmA2 != null) {
-                bgmA2.setVolume(game.getMasterVolume() * game.getMusicVolume());
+                bgmA2.setVolume(game.getMasterVolume() * game.getMusicVolume() * BGM_A2_VOLUME);
                 bgmA2.play();
             }
         } catch (Exception ignored) {
@@ -217,10 +218,10 @@ public class GameScreen implements Screen {
         counterStartX = (screenWidth - blockWidth) / 2f + 50f;
         counterStartY = (screenHeight - blockHeight) / 2f - 80f;
 
-        stoveWidth = counterWidth * 0.8f;
-        stoveHeight = counterHeight * 1.65f;
-        stoveX = screenWidth * 0.22f;
-        stoveY = screenHeight * 0.26f;
+        stoveWidth = counterWidth * 1.3f;
+        stoveHeight = counterHeight * 1.67f;
+        stoveX = screenWidth * 0.215f;
+        stoveY = screenHeight * 0.28f;
 
         ensureCounterSlots();
     }
@@ -671,7 +672,7 @@ public class GameScreen implements Screen {
 
         // Update bgm volume dynamically
         if (bgmA2 != null) {
-            bgmA2.setVolume(game.getMasterVolume() * game.getMusicVolume());
+            bgmA2.setVolume(game.getMasterVolume() * game.getMusicVolume() * BGM_A2_VOLUME);
         }
 
         // If no background image, fill with a dark color
@@ -686,7 +687,6 @@ public class GameScreen implements Screen {
             renderDebugLines(shapeRenderer);
         }
 
-        // render menu button at bottom center
         menuButton.render(shapeRenderer, batch, smallFont);
 
         // render circular clock beside the menu button
@@ -826,6 +826,9 @@ public class GameScreen implements Screen {
     private void finishLevel(boolean levelCompleted) {
         if (bgmA2 != null) {
             bgmA2.stop();
+        }
+        if (levelCompleted) {
+            game.unlockLevel(levelNumber + 1);
         }
         game.setScreen(new LevelCompleteScreen(game, elapsedTime, totalCustomersSpawned, customersSatisfied, levelCompleted));
     }

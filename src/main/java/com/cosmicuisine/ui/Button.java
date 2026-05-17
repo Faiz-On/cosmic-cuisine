@@ -58,6 +58,9 @@ public class Button {
     public void updateHover(float mouseX, float mouseY) {
         hovered = enabled && isClicked(mouseX, mouseY);
     }
+    public boolean getHovered() {
+        return hovered;
+    }
 
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;

@@ -89,7 +89,7 @@ public class OptionsScreen implements Screen {
         sfxSlider.setBounds(left, sliderTop - rowGap * 2f, sliderWidth, sliderHeight);
 
         backButton.setBounds(screenWidth * 0.03f, screenHeight * 0.04f, 180f, 52f);
-        howToPlayButton.setBounds(panelX + panelWidth * 0.64f, panelY + panelHeight * 0.08f, panelWidth * 0.24f, 48f);
+        howToPlayButton.setBounds(left, panelY + panelHeight * 0.08f, panelWidth * 0.32f, 96f);
     }
 
     @Override
@@ -100,6 +100,7 @@ public class OptionsScreen implements Screen {
         int mouseY = Gdx.graphics.getHeight() - Gdx.input.getY();
 
         backButton.updateHover(mouseX, mouseY);
+        howToPlayButton.updateHover(mouseX, mouseY);
         masterSlider.updateHover(mouseX, mouseY);
         musicSlider.updateHover(mouseX, mouseY);
         sfxSlider.updateHover(mouseX, mouseY);

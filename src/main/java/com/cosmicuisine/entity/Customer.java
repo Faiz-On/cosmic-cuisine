@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Customer {
-    private static final String[] CUSTOMER_NAMES = {"plorp", "glorp", "ylorp"};
+    private static final String[] CUSTOMER_NAMES = {"ylorp", "glorp", "plorp"};
 
     private float x;
     private float y;

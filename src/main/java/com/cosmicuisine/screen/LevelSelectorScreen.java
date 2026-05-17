@@ -11,13 +11,14 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.cosmicuisine.CosmicCuisineGame;
 import com.cosmicuisine.ui.Button;
+import com.cosmicuisine.ui.RoundButton;
 
 public class LevelSelectorScreen implements Screen {
     private final CosmicCuisineGame game;
     private final BitmapFont titleFont;
     private final BitmapFont textFont;
     private final Button backButton;
-    private final Button[] levelButtons;
+    private final RoundButton[] levelButtons;
     private final GlyphLayout layout = new GlyphLayout();
     private float titleX;
     private float titleY;
@@ -52,12 +53,13 @@ public class LevelSelectorScreen implements Screen {
             backgroundSprite = null;
         }
 
-        levelButtons = new Button[CosmicCuisineGame.MAX_LEVELS];
-        float buttonWidth = 180;
-        float buttonHeight = 70;
+        levelButtons = new RoundButton[CosmicCuisineGame.MAX_LEVELS];
+        float buttonDiameter = 138f;
+        float buttonRadius = buttonDiameter / 2f;
 
         for (int i = 0; i < levelButtons.length; i++) {
-            levelButtons[i] = new Button(0f, 0f, buttonWidth, buttonHeight, "LEVEL " + (i + 1));
+            levelButtons[i] = new RoundButton(0f, 0f, buttonRadius, String.valueOf(i + 1), "assets/images/planet.png");
+            levelButtons[i].setLabelScale(1.5f);
         }
 
         layoutUi();
@@ -88,21 +90,18 @@ public class LevelSelectorScreen implements Screen {
         panelX = (screenWidth - panelWidth) / 2f;
         panelY = screenHeight * 0.26f;
 
-        float buttonWidth = screenWidth * 0.16f;
-        float buttonHeight = screenHeight * 0.07f;
-        float gapX = screenWidth * 0.03f;
-        float gapY = screenHeight * 0.05f;
-        float gridWidth = buttonWidth * 3f + gapX * 2f;
-        float topRowY = panelY + panelHeight * 0.54f;
-        float bottomRowY = topRowY - buttonHeight - gapY;
+        float buttonDiameter = screenWidth * 0.08f;
+        float buttonRadius = buttonDiameter / 2f;
+        float gapX = screenWidth * 0.035f;
+        float rowY = screenHeight * 0.47f;
+        float gridWidth = buttonDiameter * levelButtons.length + gapX * (levelButtons.length - 1);
         float startX = (screenWidth - gridWidth) / 2f;
 
         for (int i = 0; i < levelButtons.length; i++) {
-            int row = i / 3;
-            int col = i % 3;
-            float x = startX + col * (buttonWidth + gapX);
-            float y = row == 0 ? topRowY : bottomRowY;
-            levelButtons[i].setBounds(x, y, buttonWidth, buttonHeight);
+            float centerX = startX + buttonRadius + i * (buttonDiameter + gapX);
+            float centerY = rowY;
+            levelButtons[i].setPosition(centerX, centerY);
+            levelButtons[i].setRadius(buttonRadius);
         }
 
         backButton.setBounds(screenWidth * 0.03f, screenHeight * 0.04f, 180f, 52f);
@@ -119,7 +118,7 @@ public class LevelSelectorScreen implements Screen {
 
         int highestUnlockedLevel = game.getHighestUnlockedLevel();
         for (int i = 0; i < levelButtons.length; i++) {
-            Button levelButton = levelButtons[i];
+            RoundButton levelButton = levelButtons[i];
             levelButton.setEnabled(i + 1 <= highestUnlockedLevel);
             levelButton.updateHover(mouseX, mouseY);
         }
@@ -127,7 +126,7 @@ public class LevelSelectorScreen implements Screen {
         if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
             if (backButton.isClicked(mouseX, mouseY)) {
                 game.playMenuMusic();
-                game.setScreen(new TitleScreen(game));
+                game.setScreen(new ModeSelectorScreen(game));
                 return;
             }
 
@@ -141,8 +140,9 @@ public class LevelSelectorScreen implements Screen {
         }
 
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
-            game.setScreen(new TitleScreen(game));
+            game.setScreen(new ModeSelectorScreen(game));
         }
+        game.checkCheatActivated();
     }
 
     @Override
@@ -170,7 +170,7 @@ public class LevelSelectorScreen implements Screen {
         textFont.draw(batch, "Unlocked: " + game.getHighestUnlockedLevel() + "/" + CosmicCuisineGame.MAX_LEVELS, unlockTextX, unlockTextY);
         batch.end();
 
-        for (Button levelButton : levelButtons) {
+        for (RoundButton levelButton : levelButtons) {
             levelButton.render(shapeRenderer, batch, textFont);
         }
 
@@ -181,6 +181,9 @@ public class LevelSelectorScreen implements Screen {
     public void dispose() {
         titleFont.dispose();
         textFont.dispose();
+        for (RoundButton levelButton : levelButtons) {
+            levelButton.dispose();
+        }
         if (backgroundTexture != null) {
             backgroundTexture.dispose();
         }

@@ -48,7 +48,9 @@ public class CustomerManager {
     }
 
     public void update(float deltaTime, OrderManager orderManager, int maxCustomersPerLevel, int totalCustomersSpawned, float sfxVolume) {
-        lastCustomerTimer += deltaTime;
+        if(customers.size() < maxCustomer)
+            lastCustomerTimer += deltaTime;
+
         secondTimer += deltaTime;
 
         for (int i = customers.size() - 1; i >= 0; i--) {
@@ -161,7 +163,9 @@ public class CustomerManager {
     }
 
     private void spawnCustomer(OrderManager orderManager, float sfxVolume) {
-        int customerType = MathUtils.random(0, 2);
+        int roll = MathUtils.random(100);
+        int customerType = roll < 50 ? 1 : roll < 90 ? 2 : 3;
+        
         List<Integer> orderIds = orderManager.createRandomOrderIds();
         List<Class<? extends Edible>> requiredIngredients = orderManager.buildRequiredIngredients(orderIds);
 

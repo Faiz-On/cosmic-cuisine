@@ -136,10 +136,10 @@ public class OrderManager {
         registerMenu(7, "assets/images/menu7.png", true, recipe(LowerBun.class, Steak.class, OvercookedSteak.class, UpperBun.class));
         registerMenu(8, "assets/images/menu8.png", true, recipe(LowerBun.class, Steak.class, Cheese.class, UpperBun.class));
         registerMenu(9, "assets/images/menu9.png", false, recipe(LowerBun.class, Steak.class, OvercookedSteak.class, Steak.class, UpperBun.class));
-        registerMenu(10, "assets/images/menu10.png", false, recipe(LowerBun.class, OvercookedSteak.class, Steak.class, OvercookedSteak.class, UpperBun.class));
+        registerMenu(10, "assets/images/menu10.png", false, recipe(LowerBun.class, OvercookedSteak.class, Steak.class, OvercookedSteak.class, Cheese.class, UpperBun.class));
         registerMenu(11, "assets/images/menu11.png", false, recipe(LowerBun.class, OvercookedSteak.class, CookedSteak.class, OvercookedSteak.class, Cheese.class, UpperBun.class));
         registerMenu(12, "assets/images/menu12.png", false, recipe(LowerBun.class, CookedSteak.class, OvercookedSteak.class, UpperBun.class));
-        registerMenu(13, "assets/images/menu13.png", false, recipe(LowerBun.class, CookedSteak.class, OvercookedSteak.class, Steak.class, UpperBun.class));
+        registerMenu(13, "assets/images/menu13.png", false, recipe(LowerBun.class, OvercookedSteak.class, CookedSteak.class, Steak.class, UpperBun.class));
         registerMenu(14, "assets/images/menu14.png", false, recipe(LowerBun.class, Steak.class, CookedSteak.class, Steak.class, Cheese.class, UpperBun.class));
         registerMenu(15, "assets/images/menu15.png", false, recipe(LowerBun.class, CookedSteak.class, Steak.class, CookedSteak.class, UpperBun.class));
         registerMenu(16, "assets/images/menu16.png", false, recipe(LowerBun.class, CookedSteak.class, Steak.class, CookedSteak.class, Cheese.class, UpperBun.class));

@@ -69,19 +69,25 @@ public class TutorialScreen implements Screen {
 
         textFont.setColor(Color.WHITE);
         float x = 80f;
-        float y = CosmicCuisineGame.SCREEN_HEIGHT - 140f;
+        float y = CosmicCuisineGame.SCREEN_HEIGHT - 200f;
         String[] lines = new String[]{
-            "- Use mouse to pick up and place ingredients on counters and stove.",
-            "- Right-click to split stacks. Left-click to pick/place.",
-            "- Use the electromagnetic radiation stove to cook steak. Make sure not to overcook it, you won't find many customers for that.",
-            "- Serve alien customers by dragging the correct dish to their character.",
-            "- Serve the required number of customers before clock runs out.",
-            "- Press ESC to open the in-game menu during a level.",
+            "Press ESC to open the in-game menu during a level.",
+            "Press Ctrl + D to enable debug mode which displays hitboxes.",
+            "A secret cheat code to unlock all levels is also given. Hope you've read Ali baba and the 40 thieves :)",
+            "CHEF MODE",
+            "Use mouse to pick up and place ingredients on counters and stove.",
+            "Right-click to split stacks. Left-click to pick/place.",
+            "Right-click the bun stack to get upper bun and Left-click it to get lower bun.",
+            "Use the electromagnetic radiation stove to cook steak. Make sure not to overcook it, you won't find many customers for that.",
+            "Serve alien customers by dragging the correct dish to their character.",
+            "Serve the required number of customers before clock runs out.",
+            "INVENTORY MODE",
+            "The bucket moves with your mouse. Catch as many ingredients as you can.",
         };
         for (String line : lines) {
             layout.setText(textFont, line);
             textFont.draw(batch, line, x, y);
-            y -= layout.height + 10f;
+            y -= layout.height + 20f;
         }
         batch.end();
 

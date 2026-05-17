@@ -87,6 +87,11 @@ public class CreditsScreen implements Screen {
             "Developed with LibGDX",
             "DEVELOPER",
             "Muhammad Faizan Ali",
+            "MUSIC COMPOSER",
+            "Hans Zimmer",
+            "Caretaker",
+            "Graphics generated using gpt-image-2 and nano-banana AI Image models",
+            "Huge thanks to the creator of www.remove.bg for making my life easier",
             "SPECIAL THANKS",
             "LibGDX Framework & Community",
             "LWJGL3 - Lightweight Java Game Library",
@@ -94,11 +99,11 @@ public class CreditsScreen implements Screen {
         };
 
         boolean[] useTitleFont = new boolean[] {
-            true, false, true, false, false, false, false, false, false, false, false
+            true, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false
         };
 
         float[] lineSpacings = new float[] {
-            34f, 38f, 32f, 28f, 44f, 36f, 40f, 36f, 36f, 52f, 0f
+            34f, 38f, 32f, 28f, 44f, 36f, 40f, 36f, 36f, 52f, 36f, 36f, 38f, 28f, 28f, 28f
         };
 
         float totalHeight = 0f;
@@ -119,7 +124,7 @@ public class CreditsScreen implements Screen {
 
             if (i == 6) {
                 font.setColor(Color.GREEN);
-            } else if (i == 0 || i == 2 || i == 5 || i == 7 || i == 10) {
+            } else if (i == 0 || i == 2 || i == 5 || i == 7 || i == 12) {
                 font.setColor(Color.CYAN);
             } else {
                 font.setColor(Color.WHITE);

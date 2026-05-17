@@ -27,6 +27,7 @@ public class CosmicCuisineGame extends ApplicationAdapter {
     private float musicVolume = 1f;
     private float sfxVolume = 1f;
     private Music menuMusic;
+    private final StringBuilder cheatBuffer = new StringBuilder();
     
     @Override
     public void create() {
@@ -132,6 +133,45 @@ public class CosmicCuisineGame extends ApplicationAdapter {
 
     public void setSfxVolume(float sfxVolume) {
         this.sfxVolume = Math.max(0f, Math.min(1f, sfxVolume));
+    }
+
+    public void checkCheatActivated(){
+        char c = 0;
+        if (Gdx.input.isKeyJustPressed(Input.Keys.A)) c = 'a';
+        else if (Gdx.input.isKeyJustPressed(Input.Keys.B)) c = 'b';
+        else if (Gdx.input.isKeyJustPressed(Input.Keys.C)) c = 'c';
+        else if (Gdx.input.isKeyJustPressed(Input.Keys.D)) c = 'd';
+        else if (Gdx.input.isKeyJustPressed(Input.Keys.E)) c = 'e';
+        else if (Gdx.input.isKeyJustPressed(Input.Keys.F)) c = 'f';
+        else if (Gdx.input.isKeyJustPressed(Input.Keys.G)) c = 'g';
+        else if (Gdx.input.isKeyJustPressed(Input.Keys.H)) c = 'h';
+        else if (Gdx.input.isKeyJustPressed(Input.Keys.I)) c = 'i';
+        else if (Gdx.input.isKeyJustPressed(Input.Keys.J)) c = 'j';
+        else if (Gdx.input.isKeyJustPressed(Input.Keys.K)) c = 'k';
+        else if (Gdx.input.isKeyJustPressed(Input.Keys.L)) c = 'l';
+        else if (Gdx.input.isKeyJustPressed(Input.Keys.M)) c = 'm';
+        else if (Gdx.input.isKeyJustPressed(Input.Keys.N)) c = 'n';
+        else if (Gdx.input.isKeyJustPressed(Input.Keys.O)) c = 'o';
+        else if (Gdx.input.isKeyJustPressed(Input.Keys.P)) c = 'p';
+        else if (Gdx.input.isKeyJustPressed(Input.Keys.Q)) c = 'q';
+        else if (Gdx.input.isKeyJustPressed(Input.Keys.R)) c = 'r';
+        else if (Gdx.input.isKeyJustPressed(Input.Keys.S)) c = 's';
+        else if (Gdx.input.isKeyJustPressed(Input.Keys.T)) c = 't';
+        else if (Gdx.input.isKeyJustPressed(Input.Keys.U)) c = 'u';
+        else if (Gdx.input.isKeyJustPressed(Input.Keys.V)) c = 'v';
+        else if (Gdx.input.isKeyJustPressed(Input.Keys.W)) c = 'w';
+        else if (Gdx.input.isKeyJustPressed(Input.Keys.X)) c = 'x';
+        else if (Gdx.input.isKeyJustPressed(Input.Keys.Y)) c = 'y';
+        else if (Gdx.input.isKeyJustPressed(Input.Keys.Z)) c = 'z';
+
+        if (c != 0) {
+            cheatBuffer.append(c);
+            if (cheatBuffer.length() > 32) cheatBuffer.delete(0, cheatBuffer.length() - 32);
+            if (cheatBuffer.toString().toLowerCase().endsWith("opensesame")) {
+                unlockLevel(CosmicCuisineGame.MAX_LEVELS);
+                cheatBuffer.setLength(0);
+            }
+        }
     }
 
     public void playMenuMusic() {
