@@ -177,7 +177,7 @@ public class CosmicCuisineGame extends ApplicationAdapter {
     public void playMenuMusic() {
         if (menuMusic == null) {
             try {
-                menuMusic = Gdx.audio.newMusic(Gdx.files.internal("assets/music/intersteller.mp3"));
+                menuMusic = Gdx.audio.newMusic(Gdx.files.internal("assets/music/Intersteller.mp3"));
                 menuMusic.setLooping(true);
             } catch (Exception ignored) {
                 menuMusic = null;
