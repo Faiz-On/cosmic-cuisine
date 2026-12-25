@@ -22,6 +22,20 @@ gradle build
 gradle run
 ```
 
+Play in a browser
+-----------------
+Open `index.html` in a desktop browser. There is nothing to install or build, but you need a mouse with a right button.
+
+The web version is a JavaScript port of the Java game. It lives in `index.html` and `web/js/` and uses the same `assets/` folder:
+
+- `gdx.js` - small stand-ins for the libGDX classes (sprites, shapes, fonts, input, audio)
+- `ui.js`, `entities.js`, `managers.js`, `menu-screens.js`, `play-screens.js`, `game.js` - the game, class by class
+- `font2.js` - the glyph table from `assets/font2.fnt`
+
+The two versions are separate, so a gameplay change in Java has to be made in `web/js/` too.
+
+To put it online, upload `index.html`, `web/` and `assets/` together to any static host (GitHub Pages, itch.io).
+
 Distribution
 ------------
 Create an installable folder (includes `assets`):

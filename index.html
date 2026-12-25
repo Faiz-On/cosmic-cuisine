@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cosmic Cuisine</title>
+  <link rel="icon" href="assets/images/icon.png">
+  <style>
+    html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+    body { display: grid; place-items: center; user-select: none; }
+    /* largest 16:9 box that fits the window */
+    #game { width: min(100vw, 177.778vh); height: min(100vh, 56.25vw); display: block; }
+    #message {
+      position: fixed; inset: 0; background: #0d0d26; color: #fff;
+      display: grid; place-content: center; justify-items: center; gap: 16px;
+      font: 24px system-ui, sans-serif;
+    }
+    #message[hidden] { display: none; }
+    #message p { margin: 0; }
+    #message button { font: inherit; padding: 8px 24px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <canvas id="game" width="1920" height="1080"></canvas>
+  <div id="message"><p>Loading...</p><button hidden></button></div>
+  <noscript>Cosmic Cuisine needs JavaScript to run.</noscript>
+  <script src="web/js/font2.js"></script>
+  <script src="web/js/gdx.js"></script>
+  <script src="web/js/ui.js"></script>
+  <script src="web/js/entities.js"></script>
+  <script src="web/js/managers.js"></script>
+  <script src="web/js/menu-screens.js"></script>
+  <script src="web/js/play-screens.js"></script>
+  <script src="web/js/game.js"></script>
+</body>
+</html>
