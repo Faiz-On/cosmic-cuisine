@@ -90,9 +90,7 @@ class GameScreen extends BackgroundScreen {
     this.orderManager = new OrderManager();
     this.customerManager = new CustomerManager(Math.round(MathUtils.lerp(2, 6, (levelNumber - 1) / 9)));
     this.elapsedTime = 0;
-    this.totalCustomersSpawned = 0;
     this.customersSatisfied = 0;
-    this.previousCustomerCount = 0;
     this.heldEntity = null;
     this.stoveItems = []; // { edible, cookTime }
     this.debugLines = false;
@@ -240,13 +238,11 @@ class GameScreen extends BackgroundScreen {
       }
 
       this.customerManager.update(deltaTime, this.orderManager, this.maxCustomersPerLevel,
-        this.totalCustomersSpawned, this.sfxVolume());
-      const count = this.customerManager.customers.length;
-      if (count > this.previousCustomerCount) this.totalCustomersSpawned += count - this.previousCustomerCount;
-      this.previousCustomerCount = count;
+        this.sfxVolume());
 
-      // same as the Java game: the level ends when the last customer arrives, not when they are served
-      if (this.totalCustomersSpawned >= this.maxCustomersPerLevel) {
+      // the level ends once every customer has arrived and has been served or has left
+      const { totalCustomersSpawned, customers } = this.customerManager;
+      if (totalCustomersSpawned >= this.maxCustomersPerLevel && customers.length === 0) {
         this.finishLevel(true);
         return;
       }
@@ -338,7 +334,8 @@ class GameScreen extends BackgroundScreen {
 
   finishLevel(levelCompleted) {
     if (levelCompleted) this.game.unlockLevel(this.levelNumber + 1);
-    this.game.setScreen(new LevelCompleteScreen(this.game, this.elapsedTime, this.totalCustomersSpawned,
+    this.game.setScreen(new LevelCompleteScreen(this.game, this.elapsedTime,
+      this.customerManager.totalCustomersSpawned,
       this.customersSatisfied, levelCompleted));
   }
 

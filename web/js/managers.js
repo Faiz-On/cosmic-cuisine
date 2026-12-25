@@ -65,9 +65,10 @@ class CustomerManager {
     this.disappointedSound = new Sound('assets/music/disappointed.mp3');
     this.lastCustomerTimer = 0;
     this.secondTimer = 0;
+    this.totalCustomersSpawned = 0;
   }
 
-  update(deltaTime, orderManager, maxCustomersPerLevel, totalCustomersSpawned, sfxVolume) {
+  update(deltaTime, orderManager, maxCustomersPerLevel, sfxVolume) {
     if (this.customers.length < this.maxCustomer) this.lastCustomerTimer += deltaTime;
     this.secondTimer += deltaTime;
 
@@ -80,7 +81,7 @@ class CustomerManager {
       }
     }
 
-    if (this.customers.length >= this.maxCustomer || totalCustomersSpawned >= maxCustomersPerLevel) return;
+    if (this.customers.length >= this.maxCustomer || this.totalCustomersSpawned >= maxCustomersPerLevel) return;
 
     // one spawn roll per second
     while (this.secondTimer >= 1) {
@@ -113,17 +114,15 @@ class CustomerManager {
   }
 
   spawnCustomer(orderManager, sfxVolume) {
-    // Same as the Java game: type 3 has no texture, so about 1 customer in 9 is invisible
-    // and can't be served, while type 0 (plorp) never appears.
     const roll = MathUtils.randomInt(100);
-    const customerType = roll < 50 ? 1 : roll < 90 ? 2 : 3;
+    const customerType = roll < 50 ? 1 : roll < 90 ? 2 : 0; // glorp, ylorp, plorp
     const orderIds = orderManager.createRandomOrderIds();
 
     const texture = this.customerTextures[customerType];
-    const sprite = texture ? new Sprite(texture) : null;
+    const sprite = new Sprite(texture);
     const spriteWidth = SCREEN_WIDTH * 0.06;
     const spriteHeight = SCREEN_HEIGHT * 0.13;
-    if (sprite) sprite.setSize(spriteWidth, spriteHeight);
+    sprite.setSize(spriteWidth, spriteHeight);
 
     let x = 200;
     let y = SCREEN_HEIGHT * 0.6;
@@ -140,6 +139,7 @@ class CustomerManager {
     const baseWaitTime = customerType === 0 ? 15 : customerType === 1 ? 25 : 35;
     const maxWaitTime = baseWaitTime * Math.max(1, orderIds.length);
     this.customers.push(new Customer(x, y, customerType, sprite, orderIds, maxWaitTime));
+    this.totalCustomersSpawned++;
     this.spawnSound.play(sfxVolume);
     this.secondTimer = 0;
   }
@@ -147,7 +147,6 @@ class CustomerManager {
   isSpawnOccupied(x, y) {
     return this.customers.some((customer) => {
       if (Math.hypot(customer.x - x, customer.y - y) < 100) return true;
-      if (!customer.sprite) return false;
       const b = this.bubbleBounds(customer);
       return x >= b.x && x <= b.x + b.width && y >= b.y && y <= b.y + b.height;
     });
@@ -167,7 +166,6 @@ class CustomerManager {
 
   render(batch, orderManager) {
     for (const customer of this.customers) {
-      if (!customer.sprite) continue;
       customer.sprite.draw();
       this.renderOrderBubble(batch, customer, orderManager);
     }

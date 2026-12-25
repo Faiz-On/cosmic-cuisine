@@ -28,6 +28,7 @@ public class CustomerManager {
     private final Sound disappointedSound;
     private float lastCustomerTimer = 0f;
     private float secondTimer = 0f;
+    private int totalCustomersSpawned = 0;
 
     public CustomerManager(int maxCustomer) {
         this.maxCustomer = maxCustomer;
@@ -47,7 +48,7 @@ public class CustomerManager {
         disappointedSound = s2;
     }
 
-    public void update(float deltaTime, OrderManager orderManager, int maxCustomersPerLevel, int totalCustomersSpawned, float sfxVolume) {
+    public void update(float deltaTime, OrderManager orderManager, int maxCustomersPerLevel, float sfxVolume) {
         if(customers.size() < maxCustomer)
             lastCustomerTimer += deltaTime;
 
@@ -140,6 +141,10 @@ public class CustomerManager {
         customers.add(customer);
     }
 
+    public int getTotalCustomersSpawned() {
+        return totalCustomersSpawned;
+    }
+
     public int getMaxCustomers() {
         return maxCustomer;
     }
@@ -164,7 +169,7 @@ public class CustomerManager {
 
     private void spawnCustomer(OrderManager orderManager, float sfxVolume) {
         int roll = MathUtils.random(100);
-        int customerType = roll < 50 ? 1 : roll < 90 ? 2 : 3;
+        int customerType = roll < 50 ? 1 : roll < 90 ? 2 : 0; // glorp, ylorp, plorp
         
         List<Integer> orderIds = orderManager.createRandomOrderIds();
         List<Class<? extends Edible>> requiredIngredients = orderManager.buildRequiredIngredients(orderIds);
@@ -192,6 +197,7 @@ public class CustomerManager {
         float maxWaitTime = getMaxWaitTimeForCustomerType(customerType, orderIds.size());
         Customer customer = new Customer(x, y, customerType, sprite, orderIds, requiredIngredients, maxWaitTime);
         customers.add(customer);
+        totalCustomersSpawned++;
         if (spawnSound != null) {
             spawnSound.play(sfxVolume);
         }

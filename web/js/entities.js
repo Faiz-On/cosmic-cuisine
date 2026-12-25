@@ -123,7 +123,6 @@ class CounterSlot {
 }
 
 class Customer {
-  // sprite can be null, see CustomerManager.spawnCustomer
   constructor(x, y, customerType, sprite, orderIds, maxWaitTime) {
     this.x = x;
     this.y = y;
@@ -132,11 +131,11 @@ class Customer {
     this.orderIds = [...orderIds];
     this.maxWaitTime = maxWaitTime;
     this.waitTime = 0;
-    if (sprite) sprite.setPosition(x, y);
+    sprite.setPosition(x, y);
   }
 
   update(deltaTime) { this.waitTime += deltaTime; }
-  contains(px, py) { return this.sprite !== null && this.sprite.contains(px, py); }
+  contains(px, py) { return this.sprite.contains(px, py); }
   isTimedOut() { return this.waitTime >= this.maxWaitTime; }
 
   // returns true while the customer still has orders left

@@ -42,9 +42,7 @@ public class GameScreen implements Screen {
     private int levelNumber;
     private final int maxCustomersPerLevel;
     private final int maxCustomer;
-    private int totalCustomersSpawned = 0;
     private int customersSatisfied = 0;
-    private int previousCustomerCount = 0;
     private final GlyphLayout layout = new GlyphLayout();
     private float menuButtonX;
     private float menuButtonY;
@@ -463,17 +461,10 @@ public class GameScreen implements Screen {
             }
 
             float sfxVolume = game.getMasterVolume() * game.getSfxVolume();
-            customerManager.update(deltaTime, orderManager, maxCustomersPerLevel, totalCustomersSpawned, sfxVolume);
+            customerManager.update(deltaTime, orderManager, maxCustomersPerLevel, sfxVolume);
             
-            // Track spawned customers
-            int currentCustomerCount = customerManager.getCustomerCount();
-            if (currentCustomerCount > previousCustomerCount) {
-                totalCustomersSpawned += (currentCustomerCount - previousCustomerCount);
-            }
-            previousCustomerCount = currentCustomerCount;
-
-            if (totalCustomersSpawned >= maxCustomersPerLevel) {
-
+            // Level ends once every customer has arrived and has been served or has left
+            if (customerManager.getTotalCustomersSpawned() >= maxCustomersPerLevel && customerManager.getCustomerCount() == 0) {
                 finishLevel(true);
                 return;
             }
@@ -830,7 +821,7 @@ public class GameScreen implements Screen {
         if (levelCompleted) {
             game.unlockLevel(levelNumber + 1);
         }
-        game.setScreen(new LevelCompleteScreen(game, elapsedTime, totalCustomersSpawned, customersSatisfied, levelCompleted));
+        game.setScreen(new LevelCompleteScreen(game, elapsedTime, customerManager.getTotalCustomersSpawned(), customersSatisfied, levelCompleted));
     }
 
     private void renderDebugLines(ShapeRenderer shapeRenderer) {
